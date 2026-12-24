@@ -6,7 +6,7 @@ group = "portfolio/interactive"
 kind = "site"
 status = "active"
 repo = "EvanWAppel/consumer-credit"
-visibility = "private"
+visibility = "public"
 on_site = false
 verified = true
 
