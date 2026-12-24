@@ -1,0 +1,46 @@
+# Written by `sys new` on creation. Format: ~/Documents/_system/docs/project-toml.md
+
+[project]
+name = "consumer-credit"
+group = "portfolio/interactive"
+kind = "site"
+status = "active"
+repo = "EvanWAppel/consumer-credit"
+visibility = "private"
+on_site = false
+verified = true
+
+[deploy]
+host = "none"
+services = []
+domain = ""
+origin_urls_closed = "n/a"
+
+[auth]
+scheme = "none"
+access_list = "n/a"
+target = "none"
+
+[data]
+db = "none"
+
+[demo]
+status = "none"
+url = ""
+path = ""
+
+[keys]
+paid = []
+isolated = "n/a"
+spend_cap = "n/a"
+
+[platform]
+done = []
+
+[meta]
+description = "Consumer credit simulator: what six kinds of loan cost the borrower and earn the lender, and what default does to both"
+
+[commands]
+setup = "uv sync"
+test = "uv run pytest -q"
+lint = "uv run ruff check ."
