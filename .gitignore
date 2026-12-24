@@ -1,9 +1,9 @@
-.venv/
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.ruff_cache/
-*.egg-info/
+node_modules/
+dist/
+*.tsbuildinfo
+.wrangler/
+.dev.vars
+coverage/
 .env
 .env.*
 !.env.example
