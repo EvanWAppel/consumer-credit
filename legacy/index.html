@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Consumer credit simulator</title>
+<meta name="claude:search" content="An interactive simulator of US consumer credit. Pick a credit card, store card, personal loan, car loan, pay-in-4 plan or payday loan, set how it is repaid, and see what the borrower pays and how the lender profits. Drag an orange pointer to stop paying and see what default does to both sides. Grey instrument-style page with a timeline chart, also a loan calculator and lender profit model.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#fff,#1e2023);--ink:light-dark(#0c0d0e,#f1f2f3);--mute:light-dark(#54585e,#a4a9b0);--line:light-dark(#c6c9ce,#3a3d42);--hot:#ff4f00;--hottext:light-dark(#b83800,#ff8a55);--iss:light-dark(#2563d0,#6b9cf5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+main,header,footer{max-width:1272px;margin:auto;padding-inline:16px}
+header{padding-block:28px 16px}
+h1{font:500 clamp(32px,4.4vw,46px)/1.05 Geist,system-ui,sans-serif;letter-spacing:-.025em;margin:0 0 8px}
+h2{font:500 28px/1.15 Geist,system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+h3{font-size:16px;font-weight:600;margin:0 0 8px}
+p{margin:0;max-width:68ch}.mute{color:var(--mute)}small,.sm{font-size:14px}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#prods{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#prods button{text-align:left;line-height:1.25;padding:10px 12px}
+#prods span{display:block;font-size:13px;opacity:.75;margin-top:2px}
+#sim{display:grid;grid-template-columns:300px minmax(0,1fr);gap:6px;margin-top:6px}
+.panel{background:var(--panel);border-radius:6px;padding:20px}
+#ctl{display:grid;gap:18px;align-content:start}
+.f label,.f .lab{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute)}
+.f output{color:var(--ink);font-weight:600}
+input[type=range]{width:100%;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--line);border-radius:2px}
+input[type=range]::-moz-range-track{height:4px;background:var(--line);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:28px;margin-top:-12px;background:var(--ink);border-radius:3px}
+input[type=range]::-moz-range-thumb{width:14px;height:28px;background:var(--ink);border:0;border-radius:3px}
+#k::-webkit-slider-thumb{background:var(--hot)}#k::-moz-range-thumb{background:var(--hot)}
+.seg{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}.seg button{flex:1 1 auto;padding:6px 8px;font-size:14px}
+#read{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+#read b{display:block;font-weight:500;font-size:clamp(34px,5vw,60px);line-height:1.05;letter-spacing:-.035em}
+.key{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:8px;vertical-align:middle;background:var(--ink)}.key.i{background:var(--iss)}
+#chartbox{position:relative;margin-top:12px}
+#ch{display:block;width:100%;height:430px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#ch text{font-size:13px;fill:var(--mute)}#ch .v{fill:var(--ink);font-weight:600}
+#tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:6px;padding:8px 10px;font-size:13px;line-height:1.45;white-space:nowrap;display:none}
+#defrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;border-top:1px solid var(--line);padding-top:14px;margin-top:8px}
+#dbtn{background:var(--hot);border-color:var(--hot);color:#0c0d0e;font-weight:600}
+#dbtn[aria-pressed=true]{background:var(--panel);color:var(--ink);border-color:var(--ink)}
+#say{margin-top:10px;max-width:80ch}
+section{padding-block:44px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-top:1px solid var(--line)}
+.row span:nth-child(2){font-weight:600}.row i{grid-column:1/-1;height:6px;border-radius:0 3px 3px 0;background:var(--c);min-width:2px}
+.tot{font-size:20px;font-weight:600;border-top:2px solid var(--ink)}
+ul{margin:0;padding-left:18px}li{margin:6px 0}
+#scale{position:relative;height:98px;margin:8px 0 4px}
+#scale .bar{position:absolute;top:42px;height:14px;left:0;right:0;background:var(--line);border-radius:3px}
+#scale .ok{position:absolute;top:42px;height:14px;left:0;background:var(--iss);border-radius:3px}
+#scale .be,#scale .pt{position:absolute;width:0}
+#scale .be::before,#scale .pt::before{content:"";position:absolute;left:-2px;width:4px;height:30px;top:34px;background:var(--ink)}
+#scale .pt::before{background:var(--hot)}
+#scale span{position:absolute;white-space:nowrap;font-size:14px}#scale .be span{top:4px}#scale .pt span{top:70px}
+#scale .r span{right:0}
+.big3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:14px}.big3 b{display:block;font-size:clamp(22px,3vw,32px);font-weight:500;letter-spacing:-.02em}
+#cmp .cr{display:grid;grid-template-columns:150px repeat(3,minmax(0,1fr));gap:4px 18px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
+#cmp .cr>div i{display:block;height:8px;border-radius:0 3px 3px 0;min-width:2px;margin-top:4px}
+.hd{font-size:14px;color:var(--mute)}
+#asm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 28px;margin-top:14px}
+details{margin-top:16px}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}
+.scroll{overflow-x:auto;max-height:420px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:right;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}
+a{color:inherit;text-underline-offset:3px}footer{padding-block:36px 48px}
+@media(max-width:1000px){#prods{grid-template-columns:repeat(3,minmax(0,1fr))}#sim{grid-template-columns:minmax(0,1fr)}#ctl{order:2;grid-template-columns:1fr 1fr}#asm{grid-template-columns:1fr 1fr}#ch{height:320px}}
+@media(max-width:600px){#prods{grid-template-columns:1fr 1fr}#prods span{display:none}.panel{padding:16px}#ctl,.two,#asm,#defrow{grid-template-columns:minmax(0,1fr)}#ch{height:270px}#read{gap:12px}#read b{font-size:32px}#cmp .cr{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px}#cmp .cr>:first-child{grid-column:1/-1}.big3{gap:10px;font-size:14px}}
+</style></head><body>
+<header><h1>Consumer credit simulator</h1><p>Take out a loan, choose how you repay it, and see what you pay and what the lender earns. Then stop paying and see who loses what.</p></header>
+<main>
+<div id="prods" role="group" aria-label="Type of credit"></div>
+<div id="sim">
+ <div class="panel" id="ctl"></div>
+ <div class="panel">
+  <div id="read" aria-live="polite"><div><span class="key"></span><span id="r1l"></span><b id="r1"></b><span class="mute sm" id="r1s"></span></div><div><span class="key i"></span><span id="r2l"></span><b id="r2"></b><span class="mute sm" id="r2s"></span></div></div>
+  <div id="chartbox"><svg id="ch" role="img" aria-label="Running total of what you have paid and of the issuer's position over time"></svg><div id="tip"></div></div>
+  <div id="defrow"><button id="dbtn" aria-pressed="false">Stop paying</button><div class="f" id="kbox"><label for="k"><span id="klab">Last payment you make</span><output id="kout"></output></label><input type="range" id="k" min="0" max="10" step="1"></div></div>
+  <p id="say"></p>
+ </div>
+</div>
+
+<section><h2>Where the money goes</h2><p class="mute" id="wsub"></p>
+<div class="two"><div class="panel"><h3>Your side</h3><div id="youRows"></div></div><div class="panel"><h3>The issuer's side</h3><div id="issRows"></div></div></div></section>
+
+<section id="dsec"><h2>What default does to each side</h2><div class="two"><div class="panel"><h3>To you</h3><ul id="dy"></ul></div><div class="panel"><h3>To the issuer</h3><ul id="di"></ul></div></div></section>
+
+<section><h2 id="pch"></h2><div class="two" id="pc"></div></section>
+
+<section><h2>How many defaults the issuer can absorb</h2><p class="mute" id="psub"></p>
+<div class="panel" style="margin-top:16px"><div id="scale"></div><div class="f"><label for="p"><span>Share of borrowers who default</span><output id="pout"></output></label><input type="range" id="p" min="0" max="60" step="0.5"></div><div class="big3" id="b3"></div></div></section>
+
+<section><h2>All six, per $100 borrowed</h2><p class="mute">Typical use of each product at your chosen credit score. The last column assumes you stop paying a third of the way through.</p>
+<div class="panel" id="cmp" style="margin-top:16px"></div></section>
+
+<section><h2>What the model assumes</h2><p class="mute">Rates are US figures from 2026 where a public source exists. Issuers do not publish the cost of one loan, so running costs, setup costs and default shares are estimates you can change.</p>
+<div class="panel" style="margin-top:16px"><div id="asm"></div><button id="reset" style="margin-top:12px">Reset these assumptions</button>
+<details><summary>Payment by payment table</summary><div class="scroll"><table><thead><tr><th>When</th><th>You pay</th><th>Interest and fees</th><th>Principal</th><th>Still owed</th><th>Issuer's position</th></tr></thead><tbody id="tb"></tbody></table></div></details>
+<details><summary>Sources and simplifications</summary><ul class="sm" id="src">
+<li>Card rate for good credit, 22.36%, and the 11.90% bank rate on two-year personal loans, used here for excellent credit: <a href="https://www.federalreserve.gov/releases/g19/current/">Federal Reserve G.19</a>, August 2026. Card and personal loan rates for other scores are estimates placed around these.</li>
+<li>Used-car rates by credit score: <a href="https://www.experian.com/blogs/ask-experian/average-car-loan-interest-rates-by-credit-score/">Experian</a>, second quarter of 2026. "Poor" uses its subprime tier, 501 to 600.</li>
+<li>Store card rate, about 31%: <a href="https://files.consumerfinance.gov/f/documents/cfpb_consumer-credit-card-market-report_2025-12.pdf">CFPB card market report</a>, 2024 average for private label cards.</li>
+<li>Pay-in-4 merchant fees, partner income and processing: <a href="https://files.consumerfinance.gov/f/documents/cfpb_buy-now-pay-later-market-trends-consumer-impacts_report_2022-09.pdf">CFPB, 2021 data</a>. Late fee of about $10 and the 1.8% charge-off rate: <a href="https://files.consumerfinance.gov/f/documents/cfpb_bnpl-market-report_2025-12.pdf">CFPB, 2023 data</a>.</li>
+<li>Payday fee of $15 per $100 and the 20% default share: <a href="https://files.consumerfinance.gov/f/documents/Payday_Loans_Highlights_From_CFPB_Research.pdf">CFPB research</a>. Store costs are estimated from an older <a href="https://www.fdic.gov/analysis/cfr/working-papers/2005/2005-09.pdf">FDIC working paper</a>.</li>
+<li>Rewards of 1.5 cents per dollar spent: <a href="https://www.federalreserve.gov/econres/notes/feds-notes/credit-card-profitability-20220909.html">Federal Reserve note</a>, end of 2021. The 1.8% interchange rate is an estimate.</li>
+<li>Bad debt sold for about 8 cents per dollar: <a href="https://www.ftc.gov/sites/default/files/documents/public_events/life-debt-data-integrity-debt-collection/debtbuyingreport.pdf">FTC study</a> of debt under three years old, 2013. Real recoveries can be higher when the lender collects the debt itself.</li>
+<li>Origination fees sit within the 0% to 8% range that <a href="https://www.happen.com/personal-loan/rates-fees">one large online lender</a> quotes.</li>
+<li>The car is assumed to cost what you borrowed, lose 20% of its value in the first year and 15% a year after, and sell at auction for 60% of what is left. Repossession and sale cost $900.</li>
+<li>Interest is worked out monthly. Card minimums are 1% of the balance plus interest, at least $40. Late fees are $32 on cards, then $43 for repeats while you are in default. Taxes, inflation, lawsuits and the time value of money are left out.</li></ul></details></div></section>
+</main><footer class="mute sm">A simplified teaching model, not financial advice or a quote.</footer>
+<script>
+/* ---------- model: plain functions, no page access ---------- */
+const TIERS=[['Excellent','781 and up'],['Good','661 to 780'],['Poor','501 to 600']];
+const P={
+ card:{n:'Credit card',s:'Borrow again as you repay',unit:'month',py:12,amt:[300,15000,100,3000],kind:'rev',apr:[18.5,22.36,28],late:32,co:6,
+  a:{fund:4,svc:4,setup:0,merch:1.8,rew:1.5,sale:8},p:[3,9,25],pay:100,mode:'fixed',
+  cy:['Free short-term credit if you clear it every month, plus rewards','You can borrow again without a new application'],cn:['Minimum payments are set low, so a balance can last ten years or more','The rate is among the highest of any mainstream loan'],
+  iy:['Interest from people who carry a balance is the main source of profit','Merchants pay a fee on every purchase, whoever is buying'],in:['Nothing backs the debt, so a default recovers pennies per dollar','People who pay in full can cost more in rewards and upkeep than they bring in']},
+ store:{n:'Store card',s:'No interest if paid in 12 months',unit:'month',py:12,amt:[200,6000,50,1500],kind:'rev',defer:12,apr:[31,31,31],late:32,co:6,
+  a:{fund:4,svc:4,setup:0,merch:6,rew:0,sale:8},p:[3,9,25],pay:110,mode:'fixed',
+  cy:['Truly free if the whole balance is gone by month 12','Often easier to get than a regular card'],cn:['Miss the deadline by one dollar and a full year of interest is added at once','The rate afterwards is well above a regular card'],
+  iy:['The store pays the issuer to fund the offer','Borrowers who fall just short hand over a year of back interest'],in:['On-time payers bring in only the store\'s fee','Attracts weaker credit, with no collateral worth taking back']},
+ pers:{n:'Personal loan',s:'Fixed payments, no collateral',unit:'month',py:12,amt:[1000,40000,500,10000],kind:'inst',apr:[11.9,17,28],orig:[2,5,8],late:25,co:4,terms:[24,36,48,60],term:36,
+  a:{fund:5,svc:1.2,setup:3,merch:0,rew:0,sale:8},p:[4,10,25],
+  cy:['A fixed end date, and usually cheaper than carrying a card balance','Paying it off early saves interest'],cn:['The origination fee comes out first, so you get less than you owe','Payments do not flex in a bad month'],
+  iy:['The origination fee is earned on day one','Cash flows are predictable and loans can be sold to investors'],in:['Finding borrowers is costly, and early payoff cuts the interest short','No collateral if you stop paying']},
+ auto:{n:'Car loan',s:'The car is the collateral',unit:'month',py:12,amt:[5000,60000,500,28000],kind:'inst',apr:[6.29,8.81,19.1],orig:[0,0,0],late:30,co:3,terms:[36,48,60,72],term:60,
+  a:{fund:4.3,svc:.8,setup:2,merch:0,rew:0,sale:8},p:[1,4,25],
+  cy:['Collateral brings a lower rate and a larger loan','You have use of the car while you pay'],cn:['The car can lose value faster than the loan shrinks','After repossession you can owe thousands on a car you no longer have'],
+  iy:['The car limits the loss when a borrower defaults','Large balances earn steady interest for years'],in:['Thin margins on borrowers with good credit','Repossessed cars sell at auction for far less than their retail price']},
+ bnpl:{n:'Pay in 4',s:'Four payments over six weeks',unit:'2 weeks',py:26,amt:[40,1500,5,135],kind:'bnpl',apr:[0,0,0],late:10,co:4,
+  a:{fund:5.5,svc:1.5,setup:.1,merch:3.5,rew:0,sale:8},p:[1,1.8,4],
+  cy:['No interest, and no fee if every payment is on time','Approval in seconds, usually without a hard credit check'],cn:['Easy to stack several plans at once and lose track','A small late fee is a large share of a small purchase'],
+  iy:['The merchant pays, because shoppers spend more','Money is out for only six weeks, so it can be lent again quickly'],in:['A few dollars of profit per purchase leaves little room for losses','Limited view of what else the borrower owes']},
+ pay:{n:'Payday loan',s:'Due on your next payday',unit:'2 weeks',py:365/14,amt:[100,1000,25,350],kind:'pay',apr:[0,0,0],fee:15,late:25,co:4,roll:4,
+  a:{fund:9,svc:10,setup:25,merch:0,rew:0,sale:8},p:[20,20,20],
+  cy:['Cash the same day with little or no credit check','Repaid once and on time, the dollar cost is small'],cn:['Each rollover costs a new fee and repays none of the loan','A failed debit can trigger bank fees on top'],
+  iy:['After a few rollovers, fees alone cover the amount lent','Direct access to your bank account helps with collection'],in:['A store must be staffed for very small loans','About one borrower in five defaults, and many states cap or ban the product']}
+};
+const minPay=(b,int)=>Math.min(b,Math.max(40,(b-int)*.01+int));
+/* s: {id,amt,tier,mode,pay,term,roll,lates}, a: assumptions, k: payments made before default, or null */
+function sim(s,a,k){
+ const d=P[s.id],py=d.py,A=s.amt,apr=s.apr/100,of=d.orig?A*d.orig[s.tier]/100:0,cash=A-of;
+ let pr=A,ir=0,fr=0,def=0,paid=0,iss=-cash;
+ const t={int:0,fee:of,orig:of,merch:A*a.merch/100,rew:A*a.rew/100,fund:0,svc:0,setup:s.id=='pay'?a.setup:A*a.setup/100,lost:0,rec:0,repo:0,car:0};
+ iss+=t.merch-t.rew-t.setup;
+ const rows=[{t:0,pay:0,cost:0,prin:0,bal:A,paid:0,iss}],flows=[cash];
+ const emi=d.kind=='inst'?(r=>r?A*r/(1-(1+r)**-s.term):A/s.term)(apr/py):0;
+ let i=0,made=0,stop=false,backint=0,owed=0,carSale=0,deficiency=0;
+ const cap=700;
+ while(i<cap){
+  if(d.kind=='bnpl'&&i==0){const x=A/4;pr-=x;paid+=x;iss+=x;t.svc+=A*a.svc/100;iss-=A*a.svc/100;made=1;Object.assign(rows[0],{pay:x,prin:x,bal:pr,paid,iss});flows[0]-=x;if(k!=null&&k<=1)stop=true}
+  if(k!=null&&made>=k)stop=true;
+  i++;
+  const f=pr*a.fund/100/py;t.fund+=f;iss-=f;
+  if(d.kind!='bnpl'){const v=d.kind=='pay'?(i>1?a.svc:0):pr*a.svc/100/py;t.svc+=v;iss-=v}
+  const full=d.kind=='rev'&&s.mode=='full'&&!d.defer;
+  let int=0;
+  if(d.kind=='rev'){const c=(pr+ir+fr)*apr/py;if(d.defer&&i<=d.defer){def+=c}else if(!(full&&!stop&&i==1))int=c}
+  else if(d.kind=='inst')int=pr*apr/py;
+  else if(d.kind=='pay'&&!(stop&&i>made+1))int=A*d.fee/100;
+  ir+=int;
+  if(stop){
+   const m=i-made-(d.kind=='bnpl'?-1:0);
+   if(d.kind=='rev')fr+=m==1?d.late:43;else if(m==1)fr+=d.late;
+   if(d.defer&&i==d.defer){ir+=def;backint=def}
+   let pay=0;
+   if(m>=d.co){
+    owed=pr+ir+fr;let left=owed;
+    if(s.id=='auto'){const y=i/12;carSale=A*(y<1?1-.2*y:.8*.85**(y-1))*.6;t.repo=900;t.car=Math.min(carSale,owed+900);left=owed+900-t.car}
+    deficiency=left;t.rec=left*a.sale/100;t.lost=pr;iss+=t.rec+t.car-t.repo;
+    rows.push({t:i,pay:0,cost:0,prin:0,bal:left,paid,iss,end:1});break}
+   rows.push({t:i,pay:0,cost:0,prin:0,bal:pr+ir+fr,paid,iss,miss:1});continue}
+  let lf=(made>=1&&made<=s.lates)?d.late:0;fr+=lf;
+  let bal=pr+ir+fr,pay;
+  if(d.kind=='rev'){pay=full?bal:s.mode=='min'?minPay(bal-lf,int)+lf:s.mode=='full'?A/d.defer+lf:Math.max(s.pay,minPay(bal-lf,int))+lf;}
+  else if(d.kind=='inst')pay=made+1==s.term?bal:emi+lf;
+  else if(d.kind=='bnpl')pay=A/4+lf;
+  else pay=made>=s.roll?bal:int+lf;
+  pay=Math.min(pay,bal);if(bal-pay<.005)pay=bal;
+  const pf=Math.min(fr,pay),pi=Math.min(ir,pay-pf),pp=pay-pf-pi;
+  fr-=pf;ir-=pi;pr-=pp;t.fee+=pf;t.int+=pi;paid+=pay;iss+=pay;made++;
+  /* deferred interest lands after the last promo payment if anything is left */
+  if(d.defer&&i==d.defer&&pr+ir+fr>.005){ir+=def;backint=def}
+  flows.push(pay);rows.push({t:i,pay,cost:pf+pi,prin:pp,bal:pr+ir+fr,paid,iss});
+  if(pr+ir+fr<.005)break}
+ return{rows,t,paid,cash,net:iss,n:made,end:i,owed,deficiency,carSale,backint,emi,defaulted:k!=null,apr:k==null?irr(flows,py):null}
+}
+function irr(f,py){const g=r=>f[0]-f.slice(1).reduce((x,v,i)=>x+v/(1+r)**(i+1),0);let lo=0,hi=2;if(g(0)>-1e-6)return 0;for(let i=0;i<80;i++){const m=(lo+hi)/2;g(m)<0?lo=m:hi=m}return lo*py*100}
+function fresh(id,tier=1){const d=P[id];return{id,amt:d.amt[3],tier,mode:d.mode||'',pay:d.pay||0,term:d.term||0,roll:d.roll||0,lates:0,apr:d.apr[tier]}}
+</script>
+<script>{
+const $=i=>document.getElementById(i),fm=(x,c)=>(x<-.004?'−':'')+'$'+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:c,maximumFractionDigits:c}),
+ usd=x=>fm(x,Math.abs(x)<100&&Math.abs(x)>.004?2:0),pct=x=>(+x.toFixed(1)).toLocaleString('en-US')+'%';
+let S=fresh('card'),AS=Object.fromEntries(Object.keys(P).map(i=>[i,{...P[i].a}])),PD={},K=null,kLast=null;
+const KEY='credit-sim-1',save=()=>({S,AS,PD,K});
+const span=(d,n)=>d.unit=='month'?(n>=24?(n%12?`${Math.floor(n/12)} years ${n%12} mo`:`${n/12} years`):`${n} month${n==1?'':'s'}`):`${n*2} weeks`;
+const PRE=[['Card paid in full',()=>({...fresh('card'),mode:'full'})],['Minimum payments only',()=>({...fresh('card'),mode:'min'})],['Miss the store card deadline',()=>({...fresh('store'),pay:120})],['Roll a payday loan 8 times',()=>({...fresh('pay'),roll:8})],['Car repossessed in year two',()=>({...fresh('auto',2)}),14]];
+$('prods').innerHTML=Object.entries(P).map(([i,d])=>`<button data-p="${i}">${d.n}<span>${d.s}</span></button>`).join('');
+$('prods').onclick=e=>{const b=e.target.closest('button');if(!b)return;S=fresh(b.dataset.p,S.tier);K=null;kLast=null;ctl();draw()};
+const rng=(id,l,min,max,st,v)=>`<div class="f"><label for="${id}"><span>${l}</span><output id="${id}o"></output></label><input type="range" id="${id}" min="${min}" max="${max}" step="${st}" value="${v}"></div>`;
+const seg=(id,l,o,v)=>`<div class="f"><span class="lab">${l}</span><div class="seg" role="group" aria-label="${l}" data-g="${id}">${o.map(([a,b])=>`<button data-v="${a}" aria-pressed="${a==v}">${b}</button>`).join('')}</div></div>`;
+function payMin(){return Math.ceil(minPay(S.amt+(P[S.id].defer?0:S.amt*S.apr/1200),P[S.id].defer?0:S.amt*S.apr/1200)/5)*5}
+function ctl(){const d=P[S.id];
+ $('ctl').innerHTML=rng('amt',S.id=='auto'?'Amount borrowed for the car':d.kind=='bnpl'||d.kind=='rev'?'Purchase':'Amount borrowed',...d.amt.slice(0,3),S.amt)
+ +(d.kind=='pay'||d.kind=='bnpl'||d.defer?'':seg('tier','Credit score',TIERS.map((t,i)=>[i,t[0]]),S.tier))
+ +(d.kind=='rev'||d.kind=='inst'?rng('apr','Interest rate',S.id=='auto'?2:5,36,.01,S.apr):'')
+ +(d.kind=='rev'?seg('mode','How you repay',[['full',d.defer?'Clear in 12 mo':'In full'],['fixed','Fixed'],['min','Minimum']],S.mode)+`<div id="payw">${rng('pay','Monthly payment',payMin(),Math.max(payMin()+50,Math.round(S.amt/4/5)*5),5,S.pay)}</div>`:'')
+ +(d.kind=='inst'?seg('term','Length in months',d.terms.map(t=>[t,t]),S.term):'')
+ +(d.kind=='pay'?rng('roll','Times you roll it over',0,12,1,S.roll):'')
+ +rng('lates','Payments you make late',0,d.kind=='bnpl'?3:6,1,S.lates)
+ +`<div class="f"><span class="lab">Try an example</span><div class="seg" data-g="pre">${PRE.map((x,i)=>`<button data-v="${i}" style="flex-basis:100%;text-align:left">${x[0]}</button>`).join('')}</div></div>`;
+ if($('pay'))S.pay=+$('pay').value;
+ const lab={fund:"Issuer's cost of money, % a year",svc:d.kind=='pay'?'Staff cost per rollover, $':d.kind=='bnpl'?'Payment processing, % of purchase':'Running the account, % of balance a year',setup:d.kind=='pay'?'Cost to make the loan, $':d.kind=='bnpl'?'Underwriting, % of purchase':'Setup and sales cost, % of loan',merch:d.kind=='bnpl'?'Merchant and partner fees, %':S.id=='store'?'Fee the store pays, %':'Interchange fee, % of purchase',rew:'Rewards, % of purchase',sale:'Bad debt sells for, cents per $'};
+ $('asm').innerHTML=Object.entries(lab).filter(([x])=>d.a[x]>0).map(([x,l])=>rng('a_'+x,l,0,{fund:15,svc:d.kind=='pay'?40:10,setup:d.kind=='pay'?60:10,merch:10,rew:5,sale:50}[x],.1,AS[S.id][x])).join('');
+}
+$('ctl').addEventListener('input',e=>{const i=e.target.id;S[i]=+e.target.value;if(i=='amt'&&$('pay')){const p=$('pay');p.min=payMin();p.max=Math.max(payMin()+50,Math.round(S.amt/4/5)*5);S.pay=+p.value}if(i=='apr'&&$('pay')){$('pay').min=payMin();S.pay=+$('pay').value}draw()});
+$('ctl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=b.parentElement.dataset.g,v=b.dataset.v;
+ if(g=='pre'){const x=PRE[v];S=x[1]();K=x[2]??null;kLast=K;ctl()}else{S[g]=g=='mode'?v:+v;if(g=='tier'){S.apr=P[S.id].apr[S.tier]}const f=[g,v];ctl();document.querySelector(`[data-g="${f[0]}"] [data-v="${f[1]}"]`)?.focus()}draw()};
+$('asm').addEventListener('input',e=>{AS[S.id][e.target.id.slice(2)]=+e.target.value;draw()});
+$('reset').onclick=()=>{AS[S.id]={...P[S.id].a};delete PD[S.id];ctl();draw()};
+$('p').oninput=e=>{PD[S.id]=+e.target.value;draw()};
+$('k').oninput=e=>{K=+e.target.value;kLast=K;draw()};
+$('dbtn').onclick=()=>{K=K==null?(kLast??Math.max(P[S.id].kind=='bnpl'?1:0,Math.floor(base.n/3))):null;draw()};
+const row=(l,v,mx,c)=>`<div class="row"><span>${l}</span><span>${usd(v)}</span><i style="width:${Math.min(100,Math.abs(v)/mx*100)}%;--c:${c}"></i></div>`;
+let base,cur;
+function draw(){
+ const d=P[S.id],a=AS[S.id];base=sim(S,a,null);
+ const lo=d.kind=='bnpl'?1:0,hi=Math.max(lo,base.n-1);
+ if(K!=null)K=Math.max(lo,Math.min(hi,K));
+ cur=K==null?base:sim(S,a,K);const t=cur.t,df=K!=null,A=S.amt;
+ document.querySelectorAll('#prods button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p==S.id));
+ const o=(i,v)=>{const e=$(i+'o');if(e)e.textContent=v};
+ o('amt',usd(A));o('apr',S.apr.toFixed(2)+'%');o('pay',usd(S.pay));o('roll',S.roll);o('lates',S.lates);if($('payw'))$('payw').hidden=S.mode!='fixed';
+ for(const x in a)o('a_'+x,a[x]);
+ /* readout */
+ const rew=t.rew,extra=cur.paid-cur.cash-rew;
+ $('r1l').textContent=df?'You paid':'You pay in total';$('r1').textContent=usd(cur.paid);
+ $('r1s').textContent=df?`and still owe ${usd(cur.deficiency)}`:`${extra<-.004?`${usd(-extra)} better off after rewards`:extra<.005?'nothing extra':`${usd(extra)} more than you got`}${cur.apr>0?`, ${pct(cur.apr)} a year`:''}, over ${span(d,cur.end)}`;
+ $('r2l').textContent=cur.net<0?'Issuer loses':'Issuer earns';$('r2').textContent=usd(Math.abs(cur.net));
+ $('r2s').textContent=df?`against ${usd(base.net)} if you had repaid`:`after its own costs, ${usd(cur.net/A*100)} per $100 lent`;
+ $('dbtn').textContent=df?'Resume paying':'Stop paying';$('dbtn').setAttribute('aria-pressed',df);
+ $('k').min=lo;$('k').max=hi;$('k').value=df?K:hi;$('kbox').style.visibility=df?'':'hidden';$('kout').textContent=df?(K==0?'none':`${K} of ${base.n}`):'';
+ let safe=null;for(let j=lo;j<base.n;j++)if(sim(S,a,j).net>=0){safe=j;break}
+ $('say').textContent=df?(cur.net<0?(base.net>0?`It takes the profit from ${Math.ceil(-cur.net/base.net).toLocaleString('en-US')} borrower${-cur.net<=base.net?'':'s'} ${-cur.net<=base.net?'who repays':'who repay'} the same loan to cover this loss.${safe!=null&&safe>K?` Had you stopped after payment ${safe}, the issuer would already have broken even.`:''}`:'The issuer loses on this loan even when it is repaid, so repaying borrowers cannot cover the loss.'):'The issuer still comes out ahead. You had already paid enough interest and fees to cover the loan and its costs.')
+  :(base.net<0?'Repaid like this, the loan costs the issuer more than it earns. It counts on other customers who pay interest.':safe!=null?`The issuer has its money back by payment ${safe}. A default after that still leaves it ahead.`:'If you stop at any point before the last payment, the issuer loses money.');
+ /* ledgers */
+ const lateF=t.fee-t.orig,yr=[],ir=[];
+ const C1='var(--ink)',C2='var(--iss)',H='var(--hot)';
+ yr.push([d.kind=='rev'||d.kind=='bnpl'?'Purchase you received':S.id=='auto'?'Car you received':'Cash you received',cur.cash,'var(--mute)']);
+ yr.push(['Total you paid',cur.paid,C1]);
+ if(t.int>0)yr.push([d.kind=='pay'?'of which loan fees':'of which interest',t.int,C1]);
+ if(lateF>0)yr.push(['of which late fees',lateF,C1]);
+ if(t.orig>0)yr.push(['Origination fee kept from your loan',t.orig,C1]);
+ if(rew>0)yr.push(['Rewards you earned',rew,'var(--mute)']);
+ if(df)yr.push(['Still owed after default',cur.deficiency,H]);
+ const m1=Math.max(...yr.map(r=>r[1]));
+ $('youRows').innerHTML=yr.map(r=>row(r[0],r[1],m1,r[2])).join('')+`<div class="row tot"><span>${df?(cur.paid<cur.cash?'You repaid less than you received by':'You paid more than you received by'):extra<-.004?'Net gain':'Net cost to you'}</span><span>${usd(df?Math.abs(cur.paid-cur.cash):Math.abs(extra))}</span></div>`;
+ ir.push([d.kind=='pay'?'Loan fees collected':'Interest collected',t.int,C2],['Origination fee',t.orig,C2],['Late fees collected',lateF,C2],[S.id=='card'?'Interchange fee from the merchant':S.id=='store'?'Fee from the store':'Merchant and partner fees',t.merch,C2],['Car sold at auction',t.car,C2],['Sale of the bad debt',t.rec,C2],
+  ['Loan principal never repaid',-t.lost,H],['Repossession and sale',-t.repo,H],['Cost of money',-t.fund,H],['Rewards',-t.rew,H],[d.kind=='bnpl'?'Payment processing':'Running the account',-t.svc,H],['Setup and sales',-t.setup,H]);
+ const iv=ir.filter(r=>Math.abs(r[1])>.004),m2=Math.max(...iv.map(r=>Math.abs(r[1])));
+ $('issRows').innerHTML=iv.map(r=>row(r[0],r[1],m2,r[2])).join('')+`<div class="row tot"><span>${cur.net<0?'Loss':'Profit'} on this loan</span><span>${usd(cur.net)}</span></div>`;
+ $('wsub').textContent=cur.backint?`A balance was left at month 12, so ${usd(cur.backint)} of back interest was added in one go.`:df?'Blue is money in for the issuer and orange is money out, including what you did not repay.':'Blue is money in for the issuer and orange is money out.';
+ /* default effects */
+ $('dsec').hidden=!df;
+ if(df){const li=x=>x.filter(Boolean).map(y=>`<li>${y}</li>`).join('');
+ $('dy').innerHTML=li([S.id=='auto'&&`The car is gone. It sells for about ${usd(cur.carSale)}, against ${usd(cur.owed)} owed.`,
+  `You still owe ${usd(cur.deficiency)}${S.id=='auto'?' after the sale':', including interest and late fees added while you missed payments'}. Selling the debt does not cancel it.`,
+  d.kind=='bnpl'||d.kind=='pay'?'It may not appear on your main credit reports at first, but it can once a collector has it.':'The default can stay on your credit report for seven years, which makes later loans and some rentals harder or costlier to get.',
+  d.kind=='pay'&&'The lender may keep trying to debit your bank account, and your bank may charge a fee each time.','A collector can call, offer a settlement or sue. A court judgment can lead to wage garnishment in most states.','If $600 or more is later forgiven, it is usually reported to the IRS as income.']);
+ $('di').innerHTML=li([`It writes off ${usd(t.lost)} of principal about ${span(d,d.co)} after your last payment.`,
+  S.id=='auto'?`The car brings back ${usd(t.car-t.repo)} after repossession costs, which is why car loans are cheaper than unsecured ones.`:null,
+  t.rec>0&&`Selling what is left at ${a.sale} cents on the dollar recovers ${usd(t.rec)}.`,
+  `It had already collected ${usd(t.int+t.fee)} in interest and fees${t.merch?` and ${usd(t.merch)} from the merchant`:''}, which softens the loss.`,
+  'The write-off lowers its taxable profit, which this model leaves out.','It spreads the loss over everyone else through higher rates and tighter approval.'])}
+ /* pros and cons */
+ $('pch').textContent=`Benefits and drawbacks: ${d.n.toLowerCase()}`;
+ $('pc').innerHTML=[['For you',d.cy,d.cn],['For the issuer',d.iy,d.in]].map(([h,y,n])=>`<div class="panel"><h3>${h}</h3><p class="mute sm">Benefits</p><ul>${y.map(x=>`<li>${x}</li>`).join('')}</ul><p class="mute sm" style="margin-top:12px">Drawbacks</p><ul>${n.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+ /* portfolio */
+ const p=PD[S.id]??d.p[S.tier],kk=df?K:Math.max(lo,Math.floor(base.n/3)),bad=df?cur.net:sim(S,a,kk).net,be=base.net<=0?0:bad>=0?100:base.net/(base.net-bad)*100;
+ $('psub').textContent=`Picture 100 borrowers with this exact loan. Those who default all stop after payment ${kk}.`;
+ $('p').value=p;$('pout').textContent=pct(p);
+ const pos=x=>Math.min(100,x/60*100);
+ $('scale').innerHTML=`<div class="bar"></div><div class="ok" style="width:${pos(be)}%"></div><div class="be ${pos(be)>55?'r':''}" style="left:${pos(be)}%"><span>${base.net<=0&&bad<0?'Loses money at any default rate':bad>=0&&base.net>0?'Profitable even if everyone defaults here':`Breaks even at ${pct(be)}`}</span></div><div class="pt ${pos(p)>55?'r':''}" style="left:${pos(p)}%"><span>${pct(p)} default</span></div>`;
+ const g=(100-p)*base.net,b=p*bad;
+ $('b3').innerHTML=[['From those who repay',g],['From those who default',b],['Issuer keeps in total',g+b]].map(([l,v])=>`<div><b>${fm(v,0)}</b><span class="mute">${l}</span></div>`).join('');
+ /* compare */
+ const cs=Object.keys(P).map(i=>{const s=fresh(i,S.tier),b0=sim(s,AS[i],null),x=sim(s,AS[i],Math.max(P[i].kind=='bnpl'?1:0,Math.floor(b0.n/3))),h=100/s.amt;return[P[i].n,(b0.paid-b0.cash-b0.t.rew)*h,b0.net*h,x.net*h]});
+ const m3=Math.max(...cs.flatMap(r=>r.slice(1).map(Math.abs)));
+ $('cmp').innerHTML=`<div class="cr hd" style="border:0;padding-top:0"><span></span><span>Costs you</span><span>Issuer earns if repaid</span><span>Issuer's result if you default</span></div>`+cs.map(r=>`<div class="cr"><b style="font-weight:600">${r[0]}</b>${[1,2,3].map(j=>`<div>${usd(r[j])}<i style="width:${Math.abs(r[j])/m3*100}%;background:${r[j]<0?H:j==1?C1:C2}"></i></div>`).join('')}</div>`).join('');
+ const U=d.unit=='month'?r=>r.t?'Month '+r.t:'Start':r=>r.t?'Week '+r.t*2:'Start';
+ $('tb').innerHTML=cur.rows.map(r=>`<tr><td>${U(r)}${r.miss?', missed':r.end?', written off':''}</td>${[r.pay,r.cost,r.prin,r.bal,r.iss].map(v=>`<td>${fm(v,2)}</td>`).join('')}</tr>`).join('');
+ chart();
+ const st=save();window.claude?.hot?.snapshot?.(save);try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}
+}
+/* ---------- chart ---------- */
+let X,Y,ext,W=0,Hh=0;const L=58,R=14,T=24,B=30;
+function ticks(a,b,n){const r=(b-a)/n,m=10**Math.floor(Math.log10(r)),s=[1,2,2.5,5,10].map(x=>x*m).find(x=>x>=r),o=[];for(let v=Math.ceil(a/s)*s;v<=b+1e-9;v+=s)o.push(Math.abs(v)<1e-9?0:v);return o}
+function chart(){
+ const sv=$('ch');W=sv.clientWidth;Hh=sv.clientHeight;if(!W||!cur)return;
+ const d=P[S.id],df=K!=null;ext=Math.max(base.end,cur.end);
+ const hiV=Math.max(base.paid,S.amt)*1.1,loV=Math.min(...base.rows.map(r=>r.iss),...cur.rows.map(r=>r.iss))*1.08;
+ X=t=>L+t/ext*(W-L-R);Y=v=>T+(hiV-v)/(hiV-loV)*(Hh-T-B);
+ const path=(rs,k)=>rs.map((r,i)=>(i?'L':'M')+X(r.t).toFixed(1)+','+Y(r[k]).toFixed(1)).join('');
+ const per=d.unit=='month'&&ext>=30;
+ const xt=ticks(0,per?ext/12:ext,Math.min(W/120,8)).filter(v=>v%1==0);
+ let h=ticks(loV,hiV,5).map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v?'var(--line)':'var(--ink)'}" stroke-width="1"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${v<0?'−':''}$${Math.abs(v)>=1000?+(Math.abs(v)/1000).toFixed(1)+'k':Math.abs(v)}</text>`).join('');
+ h+=xt.map((v,i)=>{const x=X(per?v*12:v);return`<text x="${x}" y="${Hh-8}" text-anchor="${x>W-R-32?'end':v?'middle':'start'}">${v?(per?'Year '+v:d.unit=='month'?'Month '+v:'Week '+v*2):'Start'}</text>`}).join('');
+ h+=`<line x1="${L}" x2="${W-R}" y1="${Y(S.amt)}" y2="${Y(S.amt)}" stroke="var(--mute)" stroke-dasharray="4 4"/><text x="${L+6}" y="${Y(S.amt)-7}">Borrowed ${usd(S.amt)}</text>`;
+ if(df)h+=`<path d="${path(base.rows,'paid')}" fill="none" stroke="var(--ink)" stroke-width="2" opacity=".22"/><path d="${path(base.rows,'iss')}" fill="none" stroke="var(--iss)" stroke-width="2" opacity=".3"/>`;
+ h+=`<path d="${path(cur.rows,'paid')}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/><path d="${path(cur.rows,'iss')}" fill="none" stroke="var(--iss)" stroke-width="2.5" stroke-linejoin="round"/>`;
+ const e=cur.rows.at(-1),x=X(e.t),right=x>W-170,an=right?'end':'start',dx=right?-8:10;
+ h+=`<circle cx="${x}" cy="${Y(e.paid)}" r="5" fill="var(--ink)" stroke="var(--panel)" stroke-width="2"/><circle cx="${x}" cy="${Y(e.iss)}" r="5" fill="var(--iss)" stroke="var(--panel)" stroke-width="2"/>`;
+ const halo='paint-order="stroke" stroke="var(--panel)" stroke-width="5" stroke-linejoin="round"';
+ const y1=Y(e.paid)+(right?-10:-8);let y2=Y(e.iss)+(e.iss<0?20:-10);if(y2>Hh-B-8)y2=Y(e.iss)-10;
+ h+=`<text class="v" ${halo} x="${x+dx}" y="${Math.max(13,y1)}" text-anchor="${an}">You paid</text><text class="v" ${halo} x="${x+dx}" y="${Math.min(Hh-B-4,y2)}" text-anchor="${an}">Issuer's position</text>`;
+ h+=`<line id="cross" y1="${T}" y2="${Hh-B}" stroke="var(--mute)" visibility="hidden"/>`;
+ const kt=t=>P[S.id].kind=='bnpl'?t-1:t;
+ if(df){const kx=X(kt(K));h+=`<g id="hd" style="cursor:ew-resize;touch-action:none"><rect x="${kx-22}" y="0" width="44" height="${Hh-B}" fill="transparent"/><line x1="${kx}" x2="${kx}" y1="14" y2="${Hh-B}" stroke="var(--hot)" stroke-width="3"/><path d="M${kx-10},0h20v12l-10,10l-10,-10z" fill="var(--hot)"/></g>`}
+ sv.innerHTML=h;
+}
+let drag=false;const sv=$('ch'),near=e=>{const t=(e.clientX-sv.getBoundingClientRect().left-L)/(W-L-R)*ext;return Math.max(0,Math.min(ext,Math.round(t)))};
+sv.addEventListener('pointerdown',e=>{if(e.target.closest('#hd')){drag=true;try{sv.setPointerCapture(e.pointerId)}catch{}$('tip').style.display='none'}});
+sv.addEventListener('pointermove',e=>{const t=near(e);if(drag){K=t+(P[S.id].kind=='bnpl'?1:0);draw();kLast=K;return}
+ const r=cur.rows[Math.min(t,cur.rows.length-1)],c=$('cross'),tp=$('tip');c.setAttribute('x1',X(r.t));c.setAttribute('x2',X(r.t));c.setAttribute('visibility','visible');
+ tp.innerHTML=`${r.t?(P[S.id].unit=='month'?'Month '+r.t:'Week '+r.t*2):'Start'}${r.miss?', missed':r.end?', written off':''}<br><b>${usd(r.paid)}</b> paid so far<br><b>${usd(r.bal)}</b> still owed<br><b>${usd(r.iss)}</b> issuer's position`;
+ tp.style.display='block';const x=X(r.t);tp.style.left=(x>W/2?x-tp.offsetWidth-12:x+12)+'px';tp.style.top='40px'});
+const up=()=>{drag=false};sv.addEventListener('pointerup',up);sv.addEventListener('pointercancel',up);
+sv.addEventListener('pointerleave',()=>{$('tip').style.display='none';$('cross')?.setAttribute('visibility','hidden')});
+const ro=new ResizeObserver(()=>chart());ro.observe(sv);
+const start=d=>{try{d=d?.S?d:JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+ if(d?.S&&P[d.S.id]){S={...fresh(d.S.id),...d.S};for(const i in AS)Object.assign(AS[i],d.AS?.[i]);PD=d.PD||{};K=d.K??null;kLast=K}ctl();draw()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}</script></body></html>
