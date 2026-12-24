@@ -48,8 +48,8 @@ group, and a fresh-context review before each merge to `main`.
 - [ ] T-P03 `public/_headers`: strict CSP (no `'unsafe-inline'`; `script-src` adds `https://static.cloudflareinsights.com`, `connect-src` adds `https://cloudflareinsights.com`), HSTS, nosniff, referrer, frame-ancestors
 
 ## G7 · Deploy
-- [ ] T-L01 `wrangler.jsonc` (assets-only, `./dist`, `workers_dev: false`, `preview_urls: false`, custom domain in `routes` with `custom_domain: true`); pin `wrangler` dev dependency
-- [ ] T-L02 Evan connects the repo in Workers Builds (build `pnpm build`, deploy `npx wrangler deploy`), previews off, enables Web Analytics. Curl the live page for the beacon; if it isn't injected, add the beacon `<script>` tag to `index.html`
+- [ ] T-L01 `wrangler.jsonc` (assets-only, `./dist`, `workers_dev: false`, `preview_urls: false`, custom domain in `routes` with `custom_domain: true`); pin `wrangler` dev dependency. `compatibility_date` no later than the bundled `workerd` (federal-budget PR #7), with a test. Check `wrangler deploy` works with `workerd: false` in `pnpm-workspace.yaml`
+- [ ] T-L02 Evan connects the repo in Workers Builds (build `pnpm build`, deploy `npx wrangler deploy`), previews off, enables Web Analytics. Workers have no Pages-style toggle: the beacon comes from the zone's automatic setup on the proxied custom domain and reports to the site's own `/cdn-cgi/rum`, which `connect-src 'self'` already allows (federal-budget D-010). Curl the live page for the beacon; if it isn't injected, add the beacon `<script>` tag to `index.html`. federal-budget's Workers Builds were still failing at 2026-12-24 (cause unknown, pnpm 9 fallback suspected); if ours fail, the build log is reachable only by Evan, and `PNPM_VERSION=11.29.1` as a build variable is the first fix to try
 - [ ] T-L03 Custom domain `consumer-credit.evanappel.me` goes live from the `wrangler.jsonc` route on first deploy
 - [ ] T-L04 curl smoke test of live domain; confirm `*.workers.dev` is off
-- [ ] T-L05 Update `project.toml`, README; refresh domain atlas
+- [ ] T-L05 Update `project.toml` (`deploy.host` per BLOCKED.md), README; refresh domain atlas
