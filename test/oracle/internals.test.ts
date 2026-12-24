@@ -20,6 +20,14 @@ describe("legacy internals (D-007)", () => {
     expect(r.paid).toBeGreaterThan(3000);
   });
 
+  it("hands out values from this realm, so strict equality works (PR #3 review)", () => {
+    const m = legacyModel();
+    const rows = m.sim(m.fresh("card"), product(m.P, "card").a, null).rows;
+    expect(rows).toBeInstanceOf(Array);
+    expect(rows[0]).toStrictEqual({ ...rows[0] });
+    expect(legacyUi().P).toStrictEqual(m.P);
+  });
+
   it("exposes the UI block's formatters from a booted copy", () => {
     const u = legacyUi();
     expect(u.usd(1234.5)).toBe("$1,235");

@@ -117,6 +117,13 @@ export const scenarios: Scenario[] = [
   { name: "stop-card-full-mode", actions: [seg("mode", "full"), stop] },
   { name: "stop-pay-rollovers-max", actions: [product("pay"), set("roll", "max"), stop] },
   { name: "stop-lates-max", actions: [set("lates", "max"), stop] },
+  // Back interest lands while the store-card borrower is already in default (stop before month 12).
+  { name: "stop-store-k-8", actions: [product("store"), stop, set("k", 8)] },
+  // K is pulled back when a control change shortens the loan.
+  {
+    name: "stop-k-clamped-by-term",
+    actions: [product("pers"), stop, set("k", "max"), seg("term", 24)],
+  },
 
   // Drag the orange handle on the chart.
   ...(
@@ -184,4 +191,9 @@ export const scenarios: Scenario[] = [
     saved: JSON.stringify({ S: { id: "pers", amt: 20000 }, AS: { pers: { fund: 9 } }, K: 5 }),
   },
   { name: "saved-no-state", actions: [], saved: JSON.stringify({ AS: {} }) },
+  {
+    name: "saved-k-out-of-range",
+    actions: [],
+    saved: JSON.stringify({ S: { id: "bnpl" }, K: 0 }),
+  },
 ];

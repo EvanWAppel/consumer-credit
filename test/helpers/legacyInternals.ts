@@ -68,12 +68,28 @@ const blocks = () => {
   return { html, model: found[0] ?? "", ui: found[1] ?? "" };
 };
 
+/**
+ * Values made in another realm aren't instances of this realm's Array or Object, which makes
+ * toStrictEqual fail misleadingly (PR #3 review). Everything handed out is cloned into this
+ * realm first; the legacy results hold only data, so structuredClone is lossless.
+ */
+const here = <T>(v: T): T => structuredClone(v);
+
 let model: LegacyModel | undefined;
 export function legacyModel(): LegacyModel {
-  model ??= runInNewContext(
+  if (model) return model;
+  const m = runInNewContext(
     `${blocks().model}\n;({ TIERS, P, minPay, sim, irr, fresh })`,
     {},
   ) as LegacyModel;
+  model = {
+    TIERS: here(m.TIERS),
+    P: here(m.P),
+    minPay: m.minPay,
+    irr: m.irr,
+    sim: (s, a, k) => here(m.sim(s, a, k)),
+    fresh: (id, tier) => here(m.fresh(id, tier)),
+  };
   return model;
 }
 
@@ -87,6 +103,11 @@ export function legacyUi(): LegacyUi {
   if (end < 0) throw new Error("legacy UI script no longer ends in a block; update the exposer");
   const page = bootPage(`${html.slice(0, end)}${EXPOSE}${html.slice(end)}`);
   if (page.errors.length) throw new Error(page.errors.join("\n"));
-  ui = (page.window as unknown as { __legacy: LegacyUi }).__legacy;
+  const u = (page.window as unknown as { __legacy: LegacyUi }).__legacy;
+  ui = {
+    ...u,
+    P: here(u.P),
+    PRE: u.PRE.map(([label, make, k]) => [label, () => here(make()), k] as LegacyUi["PRE"][number]),
+  };
   return ui;
 }

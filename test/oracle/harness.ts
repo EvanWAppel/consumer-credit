@@ -203,12 +203,39 @@ export function act(page: Page, a: Action): void {
   }
 }
 
-/** A style attribute as a sorted property map, read through the CSSOM. */
+/**
+ * Inline styles the legacy page writes as fixed strings. The port moves them to CSS classes
+ * (D-006), so snapshots drop them and the CSS parity test (T-U06) checks the rules instead.
+ * Matched against the whole raw attribute, so a computed style can never be dropped (D-009).
+ */
+export const STATIC_STYLES = [
+  "margin-top:16px",
+  "margin-top:12px",
+  "flex-basis:100%;text-align:left",
+  "border:0;padding-top:0",
+  "font-weight:600",
+  "cursor:ew-resize;touch-action:none",
+] as const;
+
+/**
+ * A style attribute as a sorted property map, read through the CSSOM. jsdom's CSSOM drops a
+ * shorthand whose value uses var() (`background:var(--hot)` becomes empty longhands), so
+ * those declarations are recorded raw instead (PR #3 review).
+ */
 function styleMap(e: Element & ElementCSSInlineStyle, drop: string[]): string {
+  const raw = e.getAttribute("style") ?? "";
+  if ((STATIC_STYLES as readonly string[]).includes(raw)) return "";
+  const viaVar = raw
+    .split(";")
+    .map((d) => d.split(":").map((s) => s.trim()))
+    .filter(([p, v]) => p && v && !p.startsWith("--") && v.includes("var("))
+    .map(([p, v]) => [p ?? "", v ?? ""] as const);
+  const shadowed = (p: string) => viaVar.some(([s]) => p === s || p.startsWith(`${s}-`));
   const props = Array.from({ length: e.style.length }, (_, i) => e.style.item(i))
-    .filter((p) => !drop.includes(p))
-    .sort()
-    .map((p) => `${p}:${e.style.getPropertyValue(p)}`);
+    .filter((p) => !drop.includes(p) && !shadowed(p))
+    .map((p) => `${p}:${e.style.getPropertyValue(p)}`)
+    .concat(viaVar.map(([p, v]) => `${p}:${v}`))
+    .sort();
   return props.length ? ` style{${props.join(";")}}` : "";
 }
 
@@ -217,8 +244,9 @@ const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 function serialize(node: Node, depth: number, out: string[]): void {
   const pad = " ".repeat(depth);
   if (node.nodeType === 3) {
-    const t = squash(node.textContent ?? "");
-    if (t) out.push(`${pad}${JSON.stringify(t)}`);
+    // Whitespace-only text is kept as one space: it is visible between inline elements.
+    const t = squash(node.textContent ?? "") || " ";
+    out.push(`${pad}${JSON.stringify(t)}`);
     return;
   }
   if (node.nodeType !== 1) return;

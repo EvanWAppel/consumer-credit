@@ -1,6 +1,9 @@
 // @vitest-environment node
+
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { act, bootLegacy, rangeValue, SIZES, snapshot } from "./harness";
+import { legacyPath } from "../helpers/paths";
+import { act, bootLegacy, rangeValue, SIZES, STATIC_STYLES, snapshot } from "./harness";
 
 const line = (lines: string[], re: RegExp) => lines.find((l) => re.test(l)) ?? "";
 
@@ -107,5 +110,26 @@ describe("browser range sanitization (PR #3 review)", () => {
     const pay = page.document.getElementById("pay") as HTMLInputElement;
     pay.min = "430";
     expect(pay.value).toBe("430");
+  });
+});
+
+describe("style normalization (PR #3 review)", () => {
+  it("records var() shorthands raw, so comparison bar colours survive", () => {
+    const dom = snapshot(bootLegacy()).dom.join("\n");
+    expect(dom).toMatch(/style\{background:var\(--(ink|iss|hot)\);width:[^}]+\}/);
+    expect(dom).not.toMatch(/background-color:;/);
+  });
+
+  it("drops exactly the legacy page's fixed inline styles, each of which still exists", () => {
+    const html = readFileSync(legacyPath, "utf8");
+    for (const s of STATIC_STYLES) expect(html).toContain(`style="${s}"`);
+    const fixed = [...html.matchAll(/style="([^"$]*)"/g)].map((m) => m[1]);
+    expect(new Set(fixed)).toEqual(new Set(STATIC_STYLES));
+    const dom = snapshot(bootLegacy()).dom.join("\n");
+    expect(dom).not.toMatch(/margin-top|flex-basis|ew-resize/);
+  });
+
+  it("keeps whitespace-only text as a single space", () => {
+    expect(snapshot(bootLegacy()).dom).toContain('  " "');
   });
 });
