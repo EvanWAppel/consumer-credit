@@ -14,7 +14,7 @@ group, and a fresh-context review before each merge to `main`.
 - [x] T-S02 pnpm + Vite + strict TS + Vitest (jsdom) + Biome; scripts `dev build test lint typecheck check`
 - [x] T-S03 prek hooks: Biome, tsc, Vitest
 - [x] T-S04 `.gitignore` for `node_modules/`, `dist/`, `.wrangler/`; set `project.toml` `[commands]` to pnpm
-- [~] T-S05 GitHub Actions CI (lint, typecheck, test, build); required status check on `main` (workflow added; required check set after the first CI run)
+- [x] T-S05 GitHub Actions CI (lint, typecheck, test, build); required status check on `main`
 
 ## G2 · Oracle
 - [ ] T-O01 jsdom harness that loads `legacy/index.html`. In `beforeParse`, stub `ResizeObserver` and `clientWidth`/`clientHeight` getters on the SVG prototype (settable per scenario), and add a `MouseEvent`-based `PointerEvent` fallback if jsdom lacks one. Fresh JSDOM with a real URL per scenario so `localStorage` doesn't leak; the reload scenario carries `credit-sim-1` into the second instance explicitly
