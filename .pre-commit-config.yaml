@@ -1,0 +1,21 @@
+# Run with prek (drop-in for pre-commit). Install once: prek install
+repos:
+  - repo: local
+    hooks:
+      - id: biome
+        name: biome check
+        entry: pnpm exec biome check --no-errors-on-unmatched --files-ignore-unknown=true
+        language: system
+        types_or: [ts, javascript, json]
+      - id: typecheck
+        name: tsc --noEmit
+        entry: pnpm typecheck
+        language: system
+        pass_filenames: false
+        types_or: [ts, json]
+      - id: vitest
+        name: vitest
+        entry: pnpm test
+        language: system
+        pass_filenames: false
+        always_run: true

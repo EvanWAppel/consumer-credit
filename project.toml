@@ -41,6 +41,6 @@ done = []
 description = "Consumer credit simulator: what six kinds of loan cost the borrower and earn the lender, and what default does to both"
 
 [commands]
-setup = "uv sync"
-test = "uv run pytest -q"
-lint = "uv run ruff check ."
+setup = "pnpm install"
+test = "pnpm test"
+lint = "pnpm lint"
