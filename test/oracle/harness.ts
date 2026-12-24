@@ -51,7 +51,49 @@ export interface BootOptions {
   size?: Size;
 }
 
+const decimals = (s: string) => (s.split(".")[1] ?? "").length;
+
+/**
+ * The value a browser reports for a range input (HTML value sanitization for type=range):
+ * parse, fall back to the midpoint, clamp to [min, max], snap to the step grid based at min
+ * with ties going up, and step down if that overshoots max. Browsers do this continuously,
+ * including when min, max or step change; jsdom only clamps on assignment (PR #3 review).
+ */
+export function rangeValue(raw: string, minA: string, maxA: string, stepA: string): string {
+  const min = Number.isFinite(Number.parseFloat(minA)) ? Number.parseFloat(minA) : 0;
+  let max = Number.isFinite(Number.parseFloat(maxA)) ? Number.parseFloat(maxA) : 100;
+  if (max < min) max = min;
+  const stepN = Number.parseFloat(stepA);
+  const step = stepA === "any" ? null : Number.isFinite(stepN) && stepN > 0 ? stepN : 1;
+  const parsed = Number.parseFloat(raw);
+  let v = Number.isFinite(parsed) && /^\s*-?[\d.]/.test(raw) ? parsed : min + (max - min) / 2;
+  v = Math.min(max, Math.max(min, v));
+  if (step !== null) {
+    const places = Math.max(decimals(String(min)), decimals(String(step)));
+    const at = (k: number) => Number((min + k * step).toFixed(places));
+    let k = Math.floor((v - min) / step + 0.5 + 1e-9);
+    if (at(k) > max) k = Math.floor((max - min) / step + 1e-9);
+    v = at(k);
+  }
+  return String(v);
+}
+
 export function installStubs(window: Window & typeof globalThis, size: Size): void {
+  // Range inputs report the browser-sanitized value, so the page reads what a browser would.
+  const proto = window.HTMLInputElement.prototype;
+  const value = Object.getOwnPropertyDescriptor(proto, "value");
+  if (!value?.get || !value.set) throw new Error("jsdom HTMLInputElement.value has no accessor");
+  const { get, set } = value;
+  Object.defineProperty(proto, "value", {
+    configurable: true,
+    get(this: HTMLInputElement) {
+      const raw = get.call(this) as string;
+      return this.type === "range" ? rangeValue(raw, this.min, this.max, this.step) : raw;
+    },
+    set(this: HTMLInputElement, v: string) {
+      set.call(this, v);
+    },
+  });
   // The page calls new ResizeObserver() at top level; without it the script throws before start().
   window.ResizeObserver = class {
     observe() {}

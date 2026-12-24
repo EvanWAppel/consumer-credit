@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { act, bootLegacy, SIZES, snapshot } from "./harness";
+import { act, bootLegacy, rangeValue, SIZES, snapshot } from "./harness";
 
 const line = (lines: string[], re: RegExp) => lines.find((l) => re.test(l)) ?? "";
 
@@ -73,5 +73,39 @@ describe("harness", () => {
     const page = bootLegacy();
     act(page, { kind: "set", id: "amt", to: 5000 });
     expect(line(snapshot(page).dom, /<input id="amt"/)).toMatch(/\.value=5000/);
+  });
+});
+
+describe("browser range sanitization (PR #3 review)", () => {
+  const r = (value: string, min = "0", max = "100", step = "1") =>
+    rangeValue(value, min, max, step);
+
+  it("clamps to min and max", () => {
+    expect(r("100", "430", "3750", "5")).toBe("430");
+    expect(r("100", "40", "90", "5")).toBe("90");
+  });
+
+  it("snaps to the step grid from min, ties going up", () => {
+    expect(r("1.8", "0", "60", "0.5")).toBe("2");
+    expect(r("1.75", "0", "60", "0.5")).toBe("2");
+    expect(r("1.7", "0", "60", "0.5")).toBe("1.5");
+    expect(r("22.36", "5", "36", "0.01")).toBe("22.36");
+    expect(r("7", "1", "10", "3")).toBe("7");
+  });
+
+  it("steps down when snapping overshoots max", () => {
+    expect(r("9.9", "0", "10", "4")).toBe("8");
+  });
+
+  it("falls back to the midpoint for unparseable values, and max below min becomes min", () => {
+    expect(r("", "0", "10", "1")).toBe("5");
+    expect(r("3", "10", "5", "1")).toBe("10");
+  });
+
+  it("applies when the page changes a range's bounds, as a browser does", () => {
+    const page = bootLegacy();
+    const pay = page.document.getElementById("pay") as HTMLInputElement;
+    pay.min = "430";
+    expect(pay.value).toBe("430");
   });
 });

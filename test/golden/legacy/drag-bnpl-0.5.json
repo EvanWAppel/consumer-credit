@@ -363,7 +363,7 @@
   "      \"Share of borrowers who default\"",
   "     <output id=\"pout\">",
   "      \"1.8%\"",
-  "    <input id=\"p\" max=\"60\" min=\"0\" step=\"0.5\" type=\"range\" .value=1.8>",
+  "    <input id=\"p\" max=\"60\" min=\"0\" step=\"0.5\" type=\"range\" .value=2>",
   "   <div id=\"b3\" class=\"big3\">",
   "    <div>",
   "     <b>",
