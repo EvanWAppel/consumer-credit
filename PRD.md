@@ -53,19 +53,19 @@ Carried over from the artifact unchanged:
 | Area | Behavior |
 |---|---|
 | Products | Six buttons: card, store card, personal loan, car loan, pay in 4, payday loan; active one pressed; switching keeps the credit tier and clears default |
-| Controls | Per product: amount; credit score (Excellent / Good / Poor) where it applies; interest rate; repay mode (in full / fixed / minimum) and monthly payment for revolving; term for installment; rollovers for payday; late payments |
-| Presets | Five examples: card paid in full, minimum payments only, miss the store card deadline, roll a payday loan 8 times, car repossessed in year two |
+| Controls | Per product: amount; credit score (Excellent / Good / Poor) except store card, pay in 4 and payday; interest rate for card, store card and installment (store card keeps its rate slider with no tier); repay mode (in full / fixed / minimum) and a monthly-payment slider for revolving, shown only in Fixed mode, whose min and max follow amount and rate; term for installment; rollovers for payday; late payments |
+| Presets | Five examples: card paid in full, minimum payments only, miss the store card deadline, roll a payday loan 8 times, car repossessed in year two (Poor tier, and it also stops paying after payment 14) |
 | Model | Monthly or biweekly schedule; card minimums (1% + interest, $40 floor); store-card deferred interest added at month 12 if any balance remains; origination fees; late fees ($32 then $43 on cards); charge-off after N missed payments; debt sale at cents per dollar; car depreciation, auction at 60% and $900 repossession cost; APR by IRR bisection |
 | Readout | "You pay in total" and "Issuer earns/loses" with sub-lines; issuer break-even sentence |
 | Chart | SVG timeline of what you paid and the issuer's position; borrowed line; end labels; hover crosshair and tooltip; ResizeObserver redraw |
-| Default | "Stop paying" button and slider; draggable orange handle on the chart; ghost lines for the repaid case; default section lists effects on each side |
-| Ledgers | "Your side" and "The issuer's side" rows with bars and totals |
+| Default | "Stop paying" / "Resume paying" button and last-payment slider (shown only while defaulted); draggable orange handle on the chart; ghost lines for the repaid case; default section shown only while defaulted, listing effects on each side |
+| Ledgers | "Your side" and "The issuer's side" rows with bars and totals; subtitle that carries the store-card back-interest sentence |
 | Pros and cons | Benefits and drawbacks for you and for the issuer, per product |
 | Portfolio | Default-share slider (0–60%), break-even scale, three totals per 100 borrowers |
 | Comparison | All six per $100 borrowed at the chosen tier: cost to you, issuer if repaid, issuer if you default a third of the way through |
-| Assumptions | Per-product sliders (cost of money, running cost, setup, merchant fee, rewards, debt sale) and reset |
+| Assumptions | Per-product sliders (cost of money, running cost, setup, merchant fee, rewards, debt sale), shown only where the product's default value is above 0; Reset restores that product's assumptions and clears its default-share override |
 | Table | Payment-by-payment rows, including missed and written-off rows |
-| Persistence | State, assumptions, default shares and K saved to `localStorage` under `credit-sim-1` and restored on load |
+| Persistence | State, assumptions, default shares and K saved to `localStorage` under `credit-sim-1` and restored on load. Restore accepts any saved state whose product id exists, merging it over fresh defaults; the last stopping point is not saved and restore sets it to K |
 | Theme | Light and dark via `light-dark()`; `data-theme` override; responsive at 1000px and 600px |
 
 Changes from the artifact, all chosen in the interview:
@@ -92,21 +92,51 @@ Changes from the artifact, all chosen in the interview:
   - `src/format.ts`: currency, percent and time-span formatting.
   - `src/ui/`: DOM rendering, events, chart drag and tooltip, persistence.
   - `test/golden/`: scenarios recorded from the legacy page.
-- **Golden master.** A Vitest + jsdom harness loads `legacy/index.html` with stubs for what
-  jsdom lacks (`ResizeObserver`, fixed `clientWidth`/`clientHeight` on the SVG, pointer capture,
-  `localStorage` per scenario). It plays each scenario: the default state, each product at each
-  tier, each repay mode, each preset, controls at min and max, default at several points
-  (button, slider and chart drag), assumption edits and reset, portfolio slider, and a
-  save-and-reload round trip. For each one it records the readout, say-line, ledgers, default
-  lists, pros and cons, portfolio scale and totals, comparison rows, table rows and the chart's
-  SVG. The model tests and the DOM tests must both match those recordings exactly.
-- **CSP.** The legacy page writes `style=""` attributes inside HTML strings (bar widths, scale
-  positions, a few static margins). The port sets those through the CSSOM or classes, so the CSP
-  needs no `'unsafe-inline'` for styles (as federal-budget D-006). Goldens compare the computed
-  values, not the raw markup.
+- **Golden master.** A Vitest + jsdom harness loads `legacy/index.html`. Stubs install in
+  `beforeParse`, because the scripts run during parsing: `ResizeObserver` (the script throws
+  without it), `clientWidth`/`clientHeight` getters on the SVG prototype (`chart()` returns early
+  at 0), and a `PointerEvent` fallback built on `MouseEvent` if jsdom lacks one. Each scenario
+  gets a fresh JSDOM with a real URL, so `localStorage` doesn't leak; the save-and-reload
+  scenario carries the `credit-sim-1` value into the second instance explicitly. Scenarios: the
+  default state, each product at each tier, each repay mode, each preset, controls at min and
+  max, default at several points (button, slider and chart drag), assumption edits and reset,
+  portfolio slider, hover tooltip, and save-and-reload. The chart is recorded at three sizes
+  (desktop, the 1000px height and the 600px height), since tick count, end-label side and tick
+  anchors depend on width.
+- **What a golden records.** A normalized snapshot of everything under `<main>`: every
+  element's text, its `hidden` state, the attributes `id`, `class`, `aria-*`, `role`, `for`,
+  `min`, `max`, `step`, `value`, `data-*`, `visibility`, and every input's current value. That
+  covers the readout, say-line, ledgers and their subtitle, default lists, pros and cons,
+  portfolio subtitle, scale and totals, comparison, table, the control and assumption panels,
+  the default button, the slider and its output. Inline styles are normalized to a sorted map of
+  property → value, including custom properties like `--c`, and compared as values, never as
+  raw `style` text (D-007). SVG attributes are recorded the same way. Known jsdom fakes are
+  excluded: the tooltip's `left` depends on `offsetWidth`, which jsdom reports as 0, and focus
+  restore after a segment click is not recorded. The model tests and the DOM tests must both
+  match those recordings exactly.
+- **Legacy internals.** The legacy formatters and state (`fm`, `usd`, `pct`, `span`, `S`, `K`,
+  `base`, `cur`) sit inside a block-scoped `<script>{…}`, and `P`, `TIERS` and `minPay` are
+  global `const`s, not `window` properties. To cross-check pure functions directly, the test
+  helper reads `legacy/index.html` as text, extracts the two script blocks and evaluates them in
+  a `node:vm` context with a minimal DOM, plus a few appended lines that hand the needed names
+  out. The file on disk is never changed (D-007).
+- **CSP.** The legacy page writes inline `style` attributes in about ten places: static
+  margins on three panels and on the pros/cons "Drawbacks" line; preset buttons
+  (`flex-basis`, `text-align`); ledger bars (`width` plus the custom property `--c`, set with
+  `style.setProperty`); the scale's `.ok` width and `.be`/`.pt` left; the comparison header
+  (`border`, `padding-top`), its bold names (`font-weight`) and bars (`width`, `background`); and
+  the chart's drag handle `#hd` (`cursor`, `touch-action`). The port replaces static ones with
+  classes and sets computed ones through the CSSOM, so the CSP needs no `'unsafe-inline'` for
+  styles (as federal-budget D-006). The page has no inline event handlers; its two inline
+  scripts disappear in the bundle. jsdom does not enforce CSP, so a test asserts that neither
+  the built HTML nor any rendered scenario contains a `style` attribute written as markup, and
+  no inline `<script>` or `on*` attribute.
 - **Hosting:** an assets-only Cloudflare Worker (`wrangler.jsonc`, `assets.directory = ./dist`,
   no script), deployed by Workers Builds on merge to `main`. `workers_dev: false` and
-  `preview_urls: false`, so the custom domain is the only URL. `.wrangler/` is gitignored from
+  `preview_urls: false`, so the custom domain is the only URL. The custom domain is declared in
+  `wrangler.jsonc` `routes` with `custom_domain: true`, so the config defines it, not the
+  dashboard. Vite copies `public/_headers` to `dist/_headers`. If Web Analytics does not inject
+  its beacon on a Worker's custom domain, the page adds the beacon `<script>` tag itself. `.wrangler/` is gitignored from
   the first commit (movie-money D-007). A `_headers` file sets HSTS, nosniff, referrer policy,
   frame-ancestors and a strict CSP that allows only self and the analytics beacon.
 
@@ -132,4 +162,4 @@ the figures against the primary sources. The agent does not re-research them.
 
 ## Open questions
 
-None yet.
+- Does Cloudflare Web Analytics inject automatically on an assets-only Worker's custom domain? Settled in T-L02.
