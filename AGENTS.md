@@ -1,9 +1,3 @@
-<!-- ROCRLL AGENTS.md template (prospero/templates/AGENTS.md). Copy to a project root,
-     replace consumer-credit, fill in the project-specific section, delete this comment.
-     Codex and other non-Claude agents read AGENTS.md, not CLAUDE.md — this file is how they
-     get the project's rules. Tool-generated blocks (e.g. Next.js agent rules) can live
-     alongside; keep them inside their own markers. -->
-
 # AGENTS.md — consumer-credit
 
 Instructions for any coding agent working here: Codex, Claude, or others.
@@ -23,8 +17,10 @@ orchestrator's brief: stop and report the question instead.
 
 ## Project-specific rules
 
-<!-- Rules that apply only to this project, for agents that won't read CLAUDE.md closely.
-     Keep it short; CLAUDE.md stays the source of truth for house rules. -->
+- TypeScript, not Python: pnpm, Vitest, Biome, `tsc --noEmit`, prek.
+- `legacy/index.html` is the frozen oracle. Never edit it. The TS build must match its goldens.
+- Data in `src/data/` is ported verbatim from the legacy page; don't "correct" figures. Escalate instead.
+- Never commit `.wrangler/`.
 
 <!-- The ROCRLL standing-rules block goes below, injected and kept current by
      `factotum recl-sync`. Don't edit it by hand. -->
