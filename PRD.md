@@ -1,6 +1,6 @@
 # PRD — consumer-credit
 
-**Status:** draft from the Requirements interview, 2026-12-24. **Target:** live at
+**Status:** confirmed by Evan 2026-12-24 (Requirements interview). **Target:** live at
 `https://consumer-credit.evanappel.me` by Sunday 2026-12-27.
 
 ## What it is
