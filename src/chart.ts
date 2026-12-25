@@ -239,3 +239,10 @@ export function hoverAt(c: ChartInput, W: number, t: number): { x: number; tip: 
     tip: `${when}${r.miss ? ", missed" : r.end ? ", written off" : ""}<br><b>${usd(r.paid)}</b> paid so far<br><b>${usd(r.bal)}</b> still owed<br><b>${usd(r.iss)}</b> issuer's position`,
   };
 }
+
+/** The tooltip's left edge in px: right of the crosshair, or left of it past the middle. */
+export const tipLeft = (x: number, W: number, tipWidth: number): number =>
+  x > W / 2 ? x - tipWidth - 12 : x + 12;
+
+/** The tooltip's fixed top, in px. */
+export const TIP_TOP = 40;
