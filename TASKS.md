@@ -29,10 +29,10 @@ group, and a fresh-context review before each merge to `main`.
 - [x] T-D03 `src/data/presets.ts` + `sources.ts`; tests: presets reference real products, source order kept
 
 ## G4 · Model (test-first, against goldens)
-- [ ] T-M01 `sim()`, `minPay()`, `irr()`, `fresh()` as pure functions; per-product schedule tests
-- [ ] T-M02 Derived view: readout and say-line text, ledgers, default lists, pros/cons, portfolio, comparison, table rows
-- [ ] T-M03 Chart geometry: scales, ticks, paths, end labels, handle position
-- [ ] T-M04 State load from `credit-sim-1` (no `claude.hot`), K clamping. Match legacy's validation exactly: accept any saved state whose product id exists. Anything stricter is a behavior change and needs a DECISIONS entry first
+- [x] T-M01 `sim()`, `minPay()`, `irr()`, `fresh()` as pure functions; per-product schedule tests
+- [x] T-M02 Derived view: readout and say-line text, ledgers, default lists, pros/cons, portfolio, comparison, table rows
+- [x] T-M03 Chart geometry: scales, ticks, paths, end labels, handle position
+- [x] T-M04 State load from `credit-sim-1` (no `claude.hot`), K clamping. Match legacy's validation exactly: accept any saved state whose product id exists. Anything stricter is a behavior change and needs a DECISIONS entry first
 
 ## G5 · UI (test-first, against goldens)
 - [ ] T-U01 Port CSS verbatim; `index.html` shell
