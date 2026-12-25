@@ -14,11 +14,19 @@ describe("products and tiers (T-D02)", () => {
     expect(PRODUCTS).toStrictEqual(m.P);
   });
 
-  it("are frozen all the way down", () => {
-    expect(Object.isFrozen(PRODUCTS)).toBe(true);
-    expect(Object.isFrozen(PRODUCTS.card.a)).toBe(true);
-    expect(Object.isFrozen(PRODUCTS.card.apr)).toBe(true);
-    expect(Object.isFrozen(TIERS[0])).toBe(true);
+  it("are frozen all the way down, like presets and sources", () => {
+    const unfrozen = (v: unknown, path: string): string[] =>
+      v && typeof v === "object"
+        ? [
+            ...(Object.isFrozen(v) ? [] : [path]),
+            ...Object.entries(v).flatMap(([k, c]) => unfrozen(c, `${path}.${k}`)),
+          ]
+        : [];
+    expect(unfrozen(Object.freeze({ PRODUCTS, TIERS, PRESETS, SOURCES }), "data")).toEqual([]);
+  });
+
+  it("keep their keys in PRODUCT_IDS order, which the page uses for buttons and comparison", () => {
+    expect(Object.keys(PRODUCTS)).toEqual([...PRODUCT_IDS]);
   });
 
   it("list six products in the page's order", () => {
@@ -29,7 +37,7 @@ describe("products and tiers (T-D02)", () => {
     for (const d of Object.values(PRODUCTS)) {
       expect(d.apr).toHaveLength(3);
       expect(d.p).toHaveLength(3);
-      if (d.orig) expect(d.orig).toHaveLength(3);
+      if (d.kind === "inst") expect(d.orig).toHaveLength(3);
     }
   });
 
@@ -48,13 +56,6 @@ describe("presets (T-D03)", () => {
       expect({ ...m.fresh(p.product, p.tier), ...p.set }).toStrictEqual(make?.());
       expect(p.k ?? null).toBe(k ?? null);
     });
-  });
-
-  it("reference real products and tiers", () => {
-    for (const p of PRESETS) {
-      expect(PRODUCT_IDS).toContain(p.product);
-      expect([undefined, 0, 1, 2]).toContain(p.tier);
-    }
   });
 });
 

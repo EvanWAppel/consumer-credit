@@ -48,7 +48,11 @@ export interface LegacyModel {
   TIERS: [string, string][];
   P: Record<string, LegacyProduct>;
   minPay: (b: number, int: number) => number;
-  sim: (s: LegacyState, a: Record<string, number>, k: number | null) => LegacySim;
+  sim: (
+    s: LegacyState,
+    a: Readonly<Record<string, number>> | object,
+    k: number | null,
+  ) => LegacySim;
   irr: (flows: number[], py: number) => number;
   fresh: (id: string, tier?: number) => LegacyState;
 }

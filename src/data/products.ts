@@ -2,7 +2,6 @@
 // the artifact's figures; Evan checks them against the sources, the agent does not.
 import { deepFreeze } from "./freeze";
 
-export type Kind = "rev" | "inst" | "bnpl" | "pay";
 export type Tiered = readonly [number, number, number];
 
 /** Issuer-side assumptions, editable on the page. Percentages unless the label says $. */
@@ -16,7 +15,10 @@ export interface Assumptions {
 }
 export type AssumptionKey = keyof Assumptions;
 
-export interface Product {
+/** How a revolving balance is repaid. Non-revolving loans carry "" (legacy `d.mode||''`). */
+export type Mode = "" | "full" | "fixed" | "min";
+
+interface Common {
   /** Name and one-line summary on the product button. */
   readonly n: string;
   readonly s: string;
@@ -25,23 +27,11 @@ export interface Product {
   readonly py: number;
   /** Amount slider: min, max, step, default. */
   readonly amt: readonly [number, number, number, number];
-  readonly kind: Kind;
   /** APR by credit tier. */
   readonly apr: Tiered;
-  /** Months of deferred interest (store card). */
-  readonly defer?: number;
-  /** Origination fee by tier, % of the loan. */
-  readonly orig?: Tiered;
-  /** Payday fee per $100. */
-  readonly fee?: number;
   readonly late: number;
   /** Missed payments before charge-off. */
   readonly co: number;
-  readonly terms?: readonly number[];
-  readonly term?: number;
-  readonly roll?: number;
-  readonly pay?: number;
-  readonly mode?: "full" | "fixed" | "min";
   readonly a: Assumptions;
   /** Default share of borrowers who default, by tier. */
   readonly p: Tiered;
@@ -52,10 +42,51 @@ export interface Product {
   readonly in: readonly string[];
 }
 
+/** Credit and store cards. */
+export interface Revolving extends Common {
+  readonly kind: "rev";
+  /** Default fixed monthly payment. */
+  readonly pay: number;
+  readonly mode: "fixed";
+  /** Months of deferred interest (store card only). */
+  readonly defer?: number;
+}
+
+/** Personal and car loans. */
+export interface Installment extends Common {
+  readonly kind: "inst";
+  /** Origination fee by tier, % of the loan. */
+  readonly orig: Tiered;
+  readonly terms: readonly number[];
+  readonly term: number;
+}
+
+export interface PayIn4 extends Common {
+  readonly kind: "bnpl";
+}
+
+export interface Payday extends Common {
+  readonly kind: "pay";
+  /** Fee per $100, charged each period. */
+  readonly fee: number;
+  /** Default number of rollovers. */
+  readonly roll: number;
+}
+
+export type Product = Revolving | Installment | PayIn4 | Payday;
+export type Kind = Product["kind"];
+
 export const PRODUCT_IDS = ["card", "store", "pers", "auto", "bnpl", "pay"] as const;
 export type ProductId = (typeof PRODUCT_IDS)[number];
 
-export const PRODUCTS: Readonly<Record<ProductId, Product>> = deepFreeze({
+export const PRODUCTS: {
+  readonly card: Revolving;
+  readonly store: Revolving;
+  readonly pers: Installment;
+  readonly auto: Installment;
+  readonly bnpl: PayIn4;
+  readonly pay: Payday;
+} = deepFreeze({
   card: {
     n: "Credit card",
     s: "Borrow again as you repay",
@@ -243,4 +274,11 @@ export const PRODUCTS: Readonly<Record<ProductId, Product>> = deepFreeze({
       "About one borrower in five defaults, and many states cap or ban the product",
     ],
   },
-} satisfies Record<ProductId, Product>);
+} satisfies {
+  card: Revolving;
+  store: Revolving;
+  pers: Installment;
+  auto: Installment;
+  bnpl: PayIn4;
+  pay: Payday;
+});
