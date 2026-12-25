@@ -17,11 +17,11 @@ group, and a fresh-context review before each merge to `main`.
 - [x] T-S05 GitHub Actions CI (lint, typecheck, test, build); required status check on `main`
 
 ## G2 · Oracle
-- [ ] T-O01 jsdom harness that loads `legacy/index.html`. In `beforeParse`, stub `ResizeObserver` and `clientWidth`/`clientHeight` getters on the SVG prototype (settable per scenario), and add a `MouseEvent`-based `PointerEvent` fallback if jsdom lacks one. Fresh JSDOM with a real URL per scenario so `localStorage` doesn't leak; the reload scenario carries `credit-sim-1` into the second instance explicitly
-- [ ] T-O01b Normalized snapshot of all of `<main>` (text, `hidden`, the PRD's attribute list, input values; inline styles and SVG attributes as sorted property maps). Exclude tooltip `left` (fake `offsetWidth`) and focus restore
-- [ ] T-O01c Legacy-internals helper: read `legacy/index.html` as text, evaluate its two script blocks in `node:vm` with a minimal DOM and appended export lines, so `fm`, `usd`, `pct`, `span`, `minPay`, `sim`, `irr`, `fresh`, `P` and `TIERS` can be called directly (D-007). Never edits the file
-- [ ] T-O02 Scenario list: default; 6 products × 3 tiers; repay modes (incl. pay slider hidden outside Fixed, and its min/max after amount and rate changes); 5 presets (car preset sets K=14); each control at min/max; default via button, slider and chart drag; assumption edit + reset (reset clears the default-share override); portfolio slider; hover tooltip; store-card back-interest; save-and-reload round trip. Chart scenarios at three sizes (desktop, 1000px height, 600px height)
-- [ ] T-O03 Record goldens to `test/golden/*.json`; harness test asserts the legacy page matches its own goldens
+- [x] T-O01 jsdom harness that loads `legacy/index.html`. In `beforeParse`, stub `ResizeObserver` and `clientWidth`/`clientHeight` getters on the SVG prototype (settable per scenario), and add a `MouseEvent`-based `PointerEvent` fallback if jsdom lacks one. Fresh JSDOM with a real URL per scenario so `localStorage` doesn't leak; the reload scenario carries `credit-sim-1` into the second instance explicitly
+- [x] T-O01b Normalized snapshot of all of `<main>` (text, `hidden`, the PRD's attribute list, input values; inline styles and SVG attributes as sorted property maps). Exclude tooltip `left` (fake `offsetWidth`) and focus restore
+- [x] T-O01c Legacy-internals helper: read `legacy/index.html` as text, evaluate its two script blocks in `node:vm` with a minimal DOM and appended export lines, so `fm`, `usd`, `pct`, `span`, `minPay`, `sim`, `irr`, `fresh`, `P` and `TIERS` can be called directly (D-007). Never edits the file
+- [x] T-O02 Scenario list: default; 6 products × 3 tiers; repay modes (incl. pay slider hidden outside Fixed, and its min/max after amount and rate changes); 5 presets (car preset sets K=14); each control at min/max; default via button, slider and chart drag; assumption edit + reset (reset clears the default-share override); portfolio slider; hover tooltip; store-card back-interest; save-and-reload round trip. Chart scenarios at three sizes (desktop, 1000px height, 600px height)
+- [x] T-O03 Record goldens to `test/golden/*.json`; harness test asserts the legacy page matches its own goldens
 
 ## G3 · Data (test-first)
 - [ ] T-D01 `src/format.ts` (`fm`, `usd`, `pct`, `span`) cross-checked against legacy internals via the T-O01c helper
@@ -39,8 +39,8 @@ group, and a fresh-context review before each merge to `main`.
 - [ ] T-U02 Render products, controls, readout, ledgers, sections, table; widths via CSSOM (no inline `style=""`)
 - [ ] T-U03 Events: products, controls, presets, assumptions, reset, default button and slider, portfolio, persistence
 - [ ] T-U04 Chart: SVG render, hover crosshair + tooltip, drag handle with pointer capture (handle `cursor`/`touch-action` via a class, not an inline style), resize
-- [ ] T-U05 DOM golden test: TS build reproduces every scenario. Plus a CSP test: no `style` attribute written as markup, no inline `<script>`, no `on*` attribute in the built HTML or any rendered scenario (jsdom doesn't enforce CSP)
-- [ ] T-U06 CSS parity test: built CSS keeps every legacy rule, including `light-dark()` and both breakpoints; pin `build.cssTarget`
+- [ ] T-U05 DOM golden test: TS build reproduces every scenario via `play(s, bootTs)`. Colours written as `var()` shorthands are compared raw (jsdom's CSSOM drops them), so the port must keep writing them in a form `getAttribute("style")` shows. Plus a CSP test: no `style` attribute written as markup, no inline `<script>`, no `on*` attribute in the built HTML or any rendered scenario (jsdom doesn't enforce CSP)
+- [ ] T-U06 CSS parity test: built CSS keeps every legacy rule, including `light-dark()` and both breakpoints; pin `build.cssTarget`. Also check that the class replacing each entry in `STATIC_STYLES` (D-009) carries the same declarations, since DOM goldens drop those styles
 
 ## G6 · Launch polish
 - [ ] T-P01 Self-host Geist (@fontsource)
