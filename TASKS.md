@@ -24,9 +24,9 @@ group, and a fresh-context review before each merge to `main`.
 - [x] T-O03 Record goldens to `test/golden/*.json`; harness test asserts the legacy page matches its own goldens
 
 ## G3 · Data (test-first)
-- [ ] T-D01 `src/format.ts` (`fm`, `usd`, `pct`, `span`) cross-checked against legacy internals via the T-O01c helper
-- [ ] T-D02 `src/data/products.ts` + `tiers.ts`; tests: six products, tiered arrays length 3, assumption keys, kinds
-- [ ] T-D03 `src/data/presets.ts` + `sources.ts`; tests: presets reference real products, source order kept
+- [x] T-D01 `src/format.ts` (`fm`, `usd`, `pct`, `span`) cross-checked against legacy internals via the T-O01c helper
+- [x] T-D02 `src/data/products.ts` + `tiers.ts`; tests: six products, tiered arrays length 3, assumption keys, kinds
+- [x] T-D03 `src/data/presets.ts` + `sources.ts`; tests: presets reference real products, source order kept
 
 ## G4 · Model (test-first, against goldens)
 - [ ] T-M01 `sim()`, `minPay()`, `irr()`, `fresh()` as pure functions; per-product schedule tests
