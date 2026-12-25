@@ -2,7 +2,17 @@
 // string, bar and table cell the legacy page rendered must come out.
 import { describe, expect, it } from "vitest";
 import { type Saved, view } from "../src/view";
-import { byId, cssLeft, cssWidth, type GNode, golden, textOf, tree } from "./helpers/goldens";
+import {
+  byId,
+  cssLeft,
+  cssWidth,
+  findId,
+  type GNode,
+  golden,
+  nodes,
+  textOf,
+  tree,
+} from "./helpers/goldens";
 import { rangeValue } from "./oracle/harness";
 import { scenarios } from "./oracle/scenarios";
 
@@ -25,7 +35,8 @@ function ledger(n: GNode) {
 describe.each(scenarios.map((s) => [s.name] as const))("view() reproduces %s", (name) => {
   const snap = golden(name);
   const t = tree(snap);
-  const v = view(snap.saved as Saved);
+  const saved = snap.saved as Saved;
+  const v = view(saved);
 
   it("readout, stop control and say-line", () => {
     for (const k of ["r1l", "r1", "r1s", "r2l", "r2", "r2s"] as const)
@@ -40,28 +51,20 @@ describe.each(scenarios.map((s) => [s.name] as const))("view() reproduces %s", (
     expect(byId(t, "kbox").style.visibility ?? "").toBe(v.stop.visible ? "" : "hidden");
     expect(text(t, "kout")).toBe(v.stop.out);
     expect(text(t, "say")).toBe(v.say);
-    expect(v.K).toBe((snap.saved as Saved).K);
   });
 
   it("control outputs and the payment slider's visibility", () => {
-    for (const [id, out] of Object.entries(v.outputs)) {
-      const o = (() => {
-        try {
-          return byId(t, `${id}o`);
-        } catch {
-          return null;
-        }
-      })();
-      if (o) expect(textOf(o), id).toBe(out);
-    }
-    const payw = (() => {
-      try {
-        return byId(t, "payw");
-      } catch {
-        return null;
-      }
-    })();
+    // Every <output> the page rendered has a value in view().outputs, and matches it.
+    const outs = nodes(t).filter((n) => n.tag === "output" && n.id.endsWith("o"));
+    expect(outs.length).toBeGreaterThan(0);
+    for (const o of outs) expect(textOf(o), o.id).toBe(v.outputs[o.id.slice(0, -1)]);
+    // Outputs with no element are only controls or assumption sliders this product doesn't show.
+    const shown = new Set(outs.map((o) => o.id.slice(0, -1)));
+    for (const id of Object.keys(v.outputs).filter((i) => !shown.has(i)))
+      expect(id, "output without an element").toMatch(/^(a_\w+|apr|pay|roll)$/);
+    const payw = findId(t, "payw");
     if (payw) expect("hidden" in payw.attrs).toBe(v.payHidden);
+    else expect(saved.S.mode).toBe("");
   });
 
   it("both ledgers and their subtitle", () => {

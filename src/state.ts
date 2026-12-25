@@ -19,7 +19,11 @@ const isProduct = (id: unknown): id is ProductId =>
   typeof id === "string" && Object.hasOwn(PRODUCTS, id);
 
 /**
- * Restore from a raw saved value. Unparseable or unrecognized input gives the initial state.
+ * Restore from a raw saved value. The result is typed as `Saved` but is NOT validated: like
+ * legacy, any JSON a saved state carries in S, AS, PD or K is merged as is, so a field can be
+ * a string or worse (PR #5 review). Read K through `view().K`, which clamps it to a number;
+ * compare option values loosely where legacy did (`looseEq` in src/ui/app.ts).
+ * Unparseable or unrecognized input gives the initial state.
  * An id that names an inherited property ("constructor") is unrecognized here, where the
  * legacy page crashed on it (D-010).
  */

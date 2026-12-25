@@ -69,10 +69,18 @@ export function tree(snap: Snapshot): GNode {
   return top;
 }
 
-export function byId(t: GNode, id: string): GNode {
+/** The node with this id, or undefined when the page didn't render one. */
+export function findId(t: GNode, id: string): GNode | undefined {
   const walk = (n: GNode): GNode | undefined =>
     n.id === id ? n : n.children.map(walk).find(Boolean);
-  const found = walk(t);
+  return walk(t);
+}
+
+/** All nodes, depth first. */
+export const nodes = (t: GNode): GNode[] => [t, ...t.children.flatMap(nodes)];
+
+export function byId(t: GNode, id: string): GNode {
+  const found = findId(t, id);
   if (!found) throw new Error(`no #${id} in golden`);
   return found;
 }

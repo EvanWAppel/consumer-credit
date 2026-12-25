@@ -55,9 +55,10 @@ describe("load() restores saved state like the legacy page (T-M04)", () => {
   it.each(RAW)("%s", (_, raw) => {
     const page = bootLegacy(raw === null ? {} : { saved: raw });
     expect(page.errors).toEqual([]);
-    const legacy = JSON.parse(page.window.localStorage.getItem(HARNESS_KEY) ?? "null");
+    // Byte for byte, so key order matches too (PR #5 review).
+    const legacy = page.window.localStorage.getItem(HARNESS_KEY);
     const st = load(raw);
-    expect(JSON.parse(save({ ...st, K: view(st).K }))).toEqual(legacy);
+    expect(save({ ...st, K: view(st).K })).toBe(legacy);
   });
 
   it("uses the same storage key as the legacy page", () => {
@@ -69,6 +70,13 @@ describe("load() restores saved state like the legacy page (T-M04)", () => {
     expect(a.AS.card.fund).toBe(12);
     expect(initial().AS.card.fund).toBe(4);
     expect(load(null).AS.card).not.toBe(load(null).AS.card);
+  });
+
+  it("rejects an id that isn't a plain product name, which legacy coerced (D-010)", () => {
+    // Legacy accepts ["card"] because P[["card"]] coerces the array to "card".
+    const raw = JSON.stringify({ S: { id: ["card"], amt: 900 } });
+    expect(bootLegacy({ saved: raw }).errors).toEqual([]);
+    expect(load(raw)).toEqual(initial());
   });
 
   it("ignores an id that is only an inherited property, where the legacy page crashes (D-010)", () => {

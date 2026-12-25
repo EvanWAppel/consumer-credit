@@ -35,12 +35,12 @@ group, and a fresh-context review before each merge to `main`.
 - [x] T-M04 State load from `credit-sim-1` (no `claude.hot`), K clamping. Match legacy's validation exactly: accept any saved state whose product id exists. Anything stricter is a behavior change and needs a DECISIONS entry first
 
 ## G5 · UI (test-first, against goldens)
-- [ ] T-U01 Port CSS verbatim; `index.html` shell
-- [ ] T-U02 Render products, controls, readout, ledgers, sections, table; widths via CSSOM (no inline `style=""`)
-- [ ] T-U03 Events: products, controls, presets, assumptions, reset, default button and slider, portfolio, persistence
-- [ ] T-U04 Chart: SVG render, hover crosshair + tooltip, drag handle with pointer capture (handle `cursor`/`touch-action` via a class, not an inline style), resize
-- [ ] T-U05 DOM golden test: TS build reproduces every scenario via `play(s, bootTs)`. Colours written as `var()` shorthands are compared raw (jsdom's CSSOM drops them), so the port must keep writing them in a form `getAttribute("style")` shows. Plus a CSP test: no `style` attribute written as markup, no inline `<script>`, no `on*` attribute in the built HTML or any rendered scenario (jsdom doesn't enforce CSP)
-- [ ] T-U06 CSS parity test: built CSS keeps every legacy rule, including `light-dark()` and both breakpoints; pin `build.cssTarget`. Also check that the class replacing each entry in `STATIC_STYLES` (D-009) carries the same declarations, since DOM goldens drop those styles
+- [x] T-U01 Port CSS verbatim; `index.html` shell
+- [x] T-U02 Render products, controls, readout, ledgers, sections, table; widths via CSSOM (no inline `style=""`)
+- [x] T-U03 Events: products, controls, presets, assumptions, reset, default button and slider, portfolio, persistence
+- [x] T-U04 Chart: SVG render, hover crosshair + tooltip, drag handle with pointer capture (handle `cursor`/`touch-action` via a class, not an inline style), resize
+- [x] T-U05 DOM golden test: TS build reproduces every scenario via `play(s, bootTs)`. Colours written as `var()` shorthands are compared raw (jsdom's CSSOM drops them), so the port must keep writing them in a form `getAttribute("style")` shows. Plus a CSP test: no `style` attribute written as markup, no inline `<script>`, no `on*` attribute in the built HTML or any rendered scenario (jsdom doesn't enforce CSP)
+- [x] T-U06 CSS parity test: built CSS keeps every legacy rule, including `light-dark()` and both breakpoints; pin `build.cssTarget`. Also check that the class replacing each entry in `STATIC_STYLES` (D-009) carries the same declarations, since DOM goldens drop those styles
 
 ## G6 · Launch polish
 - [ ] T-P01 Self-host Geist (@fontsource)

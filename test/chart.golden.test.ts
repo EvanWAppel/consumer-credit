@@ -46,12 +46,13 @@ describe.each(scenarios.map((s) => [s.name, s] as const))("chart reproduces %s",
       cross.attrs.visibility = last?.kind === "leave" ? "hidden" : "visible";
       const div = document.createElement("div");
       div.innerHTML = at.tip;
-      expect(tip.text.map((x) => (x.startsWith("<") ? x : x.trim())).join("|")).toBe(
-        [...div.childNodes]
-          .map((c) =>
-            c.nodeType === 3 ? (c.textContent ?? "").trim() : `<${c.nodeName.toLowerCase()}>`,
-          )
-          .join("|"),
+      expect(tip.text).toEqual(
+        // The golden squashes each text node's whitespace, so do the same here, untrimmed.
+        [...div.childNodes].map((c) =>
+          c.nodeType === 3
+            ? (c.textContent ?? "").replace(/\s+/g, " ").trim() || " "
+            : `<${c.nodeName.toLowerCase()}>`,
+        ),
       );
       expect(tip.children.map(textOf)).toEqual([...div.children].map((c) => c.textContent));
       expect(tip.style.display).toBe(last?.kind === "leave" ? "none" : "block");
