@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PRODUCT_IDS, PRODUCTS, type ProductId } from "../src/data/products";
-import { fresh, irr, minPay, payMin, type State, sim } from "../src/model";
+import { fresh, irr, minPay, payMax, payMin, type State, sim } from "../src/model";
 import { legacyModel } from "./helpers/legacyInternals";
 
 const legacy = legacyModel();
@@ -77,5 +77,12 @@ describe("helpers match the legacy model", () => {
     expect(payMin(fresh("card"))).toBe(90);
     expect(payMin({ ...fresh("card"), amt: 15000 })).toBe(430);
     expect(payMin({ ...fresh("store"), amt: 200 })).toBe(40);
+  });
+
+  it("payMax() is the slider's ceiling, as the legacy page sets it (PR #5 review)", () => {
+    expect(payMax(fresh("card"))).toBe(750);
+    expect(payMax({ ...fresh("card"), amt: 300 })).toBe(90);
+    expect(payMax({ ...fresh("card"), amt: 15000 })).toBe(3750);
+    expect(payMax({ ...fresh("store"), amt: 200 })).toBe(90);
   });
 });
