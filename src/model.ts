@@ -113,6 +113,11 @@ export function payMin(s: Pick<State, "id" | "amt" | "apr">): number {
   return Math.ceil(minPay(s.amt + int, int) / 5) * 5;
 }
 
+/** The card payment slider's ceiling: $50 above the floor, or a quarter of the balance. */
+export function payMax(s: Pick<State, "id" | "amt" | "apr">): number {
+  return Math.max(payMin(s) + 50, Math.round(s.amt / 4 / 5) * 5);
+}
+
 const CAP = 700;
 
 /**

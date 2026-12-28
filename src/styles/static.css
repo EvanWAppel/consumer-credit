@@ -1,0 +1,39 @@
+/* The legacy page's fixed inline styles, as rules (D-006, D-009). Selectors reach the same
+   elements without adding classes, so the DOM matches the legacy goldens. Each block names
+   the inline style it replaces; test/css.test.ts checks them. */
+
+/* style="margin-top:16px" on the portfolio, comparison and assumptions panels */
+.panel:has(> #scale),
+#cmp,
+.panel:has(> #asm) {
+  margin-top: 16px;
+}
+
+/* style="margin-top:12px" on the reset button and on each "Drawbacks" heading */
+#reset,
+#pc ul + p {
+  margin-top: 12px;
+}
+
+/* style="flex-basis:100%;text-align:left" on the preset buttons */
+.seg[data-g="pre"] button {
+  flex-basis: 100%;
+  text-align: left;
+}
+
+/* style="border:0;padding-top:0" on the comparison header */
+#cmp .cr.hd {
+  border: 0;
+  padding-top: 0;
+}
+
+/* style="font-weight:600" on each comparison row's name */
+#cmp .cr > b {
+  font-weight: 600;
+}
+
+/* style="cursor:ew-resize;touch-action:none" on the chart's drag handle */
+#hd {
+  cursor: ew-resize;
+  touch-action: none;
+}

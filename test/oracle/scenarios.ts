@@ -191,6 +191,22 @@ export const scenarios: Scenario[] = [
     saved: JSON.stringify({ S: { id: "pers", amt: 20000 }, AS: { pers: { fund: 9 } }, K: 5 }),
   },
   { name: "saved-no-state", actions: [], saved: JSON.stringify({ AS: {} }) },
+  // Restore pulls a saved payment into the slider's range, as the browser clamps it (PR #5 review).
+  {
+    name: "saved-pay-below-min",
+    actions: [],
+    saved: JSON.stringify({ S: { id: "card", pay: 7 } }),
+  },
+  {
+    name: "saved-pay-above-max",
+    actions: [],
+    saved: JSON.stringify({ S: { id: "card", pay: 10003 } }),
+  },
+  {
+    name: "saved-pay-off-step",
+    actions: [],
+    saved: JSON.stringify({ S: { id: "store", pay: 113 } }),
+  },
   {
     name: "saved-k-out-of-range",
     actions: [],

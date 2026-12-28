@@ -1,11 +1,39 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <title>Consumer credit simulator</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-</head>
-<body>
+</head><body>
+
+<header><h1>Consumer credit simulator</h1><p>Take out a loan, choose how you repay it, and see what you pay and what the lender earns. Then stop paying and see who loses what.</p></header>
+<main>
+<div id="prods" role="group" aria-label="Type of credit"></div>
+<div id="sim">
+ <div class="panel" id="ctl"></div>
+ <div class="panel">
+  <div id="read" aria-live="polite"><div><span class="key"></span><span id="r1l"></span><b id="r1"></b><span class="mute sm" id="r1s"></span></div><div><span class="key i"></span><span id="r2l"></span><b id="r2"></b><span class="mute sm" id="r2s"></span></div></div>
+  <div id="chartbox"><svg id="ch" role="img" aria-label="Running total of what you have paid and of the issuer's position over time"></svg><div id="tip"></div></div>
+  <div id="defrow"><button id="dbtn" aria-pressed="false">Stop paying</button><div class="f" id="kbox"><label for="k"><span id="klab">Last payment you make</span><output id="kout"></output></label><input type="range" id="k" min="0" max="10" step="1"></div></div>
+  <p id="say"></p>
+ </div>
+</div>
+
+<section><h2>Where the money goes</h2><p class="mute" id="wsub"></p>
+<div class="two"><div class="panel"><h3>Your side</h3><div id="youRows"></div></div><div class="panel"><h3>The issuer's side</h3><div id="issRows"></div></div></div></section>
+
+<section id="dsec"><h2>What default does to each side</h2><div class="two"><div class="panel"><h3>To you</h3><ul id="dy"></ul></div><div class="panel"><h3>To the issuer</h3><ul id="di"></ul></div></div></section>
+
+<section><h2 id="pch"></h2><div class="two" id="pc"></div></section>
+
+<section><h2>How many defaults the issuer can absorb</h2><p class="mute" id="psub"></p>
+<div class="panel"><div id="scale"></div><div class="f"><label for="p"><span>Share of borrowers who default</span><output id="pout"></output></label><input type="range" id="p" min="0" max="60" step="0.5"></div><div class="big3" id="b3"></div></div></section>
+
+<section><h2>All six, per $100 borrowed</h2><p class="mute">Typical use of each product at your chosen credit score. The last column assumes you stop paying a third of the way through.</p>
+<div class="panel" id="cmp"></div></section>
+
+<section><h2>What the model assumes</h2><p class="mute">Rates are US figures from 2026 where a public source exists. Issuers do not publish the cost of one loan, so running costs, setup costs and default shares are estimates you can change.</p>
+<div class="panel"><div id="asm"></div><button id="reset">Reset these assumptions</button>
+<details><summary>Payment by payment table</summary><div class="scroll"><table><thead><tr><th>When</th><th>You pay</th><th>Interest and fees</th><th>Principal</th><th>Still owed</th><th>Issuer's position</th></tr></thead><tbody id="tb"></tbody></table></div></details>
+<details><summary>Sources and simplifications</summary><ul class="sm" id="src"></ul></details></div></section>
+</main><footer class="mute sm">A simplified teaching model, not financial advice or a quote.</footer>
 <script type="module" src="/src/main.ts"></script>
-</body>
-</html>
+</body></html>

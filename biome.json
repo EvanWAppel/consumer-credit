@@ -14,7 +14,8 @@
       "!dist",
       "!test/golden",
       "!src/styles.css",
-      "!index.html"
+      "!index.html",
+      "!src/styles/legacy.css"
     ]
   },
   "formatter": {

@@ -49,6 +49,10 @@ export interface BootOptions {
   /** Raw value put under credit-sim-1 before the page's scripts run. */
   saved?: string;
   size?: Size;
+  /** "blocked": every localStorage access throws; "readonly": writes throw (quota, some private modes). */
+  storage?: "blocked" | "readonly";
+  /** Width jsdom reports for #tip (it has no layout, so 0 otherwise). */
+  tipWidth?: number;
 }
 
 const decimals = (s: string) => (s.split(".")[1] ?? "").length;
@@ -128,6 +132,26 @@ export function bootPage(html: string, opts: BootOptions = {}): Page {
       const w = window as unknown as Window & typeof globalThis;
       installStubs(w, size);
       if (opts.saved !== undefined) w.localStorage.setItem(STORAGE_KEY, opts.saved);
+      if (opts.tipWidth !== undefined) {
+        const width = opts.tipWidth;
+        Object.defineProperty(w.HTMLElement.prototype, "offsetWidth", {
+          configurable: true,
+          get(this: HTMLElement) {
+            return this.id === "tip" ? width : 0;
+          },
+        });
+      }
+      if (opts.storage === "blocked")
+        Object.defineProperty(w, "localStorage", {
+          configurable: true,
+          get() {
+            throw new w.DOMException("denied", "SecurityError");
+          },
+        });
+      if (opts.storage === "readonly")
+        w.Storage.prototype.setItem = () => {
+          throw new w.DOMException("full", "QuotaExceededError");
+        };
     },
   });
   const window = dom.window as unknown as Window & typeof globalThis;
